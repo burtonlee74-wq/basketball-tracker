@@ -1,1 +1,2066 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>CourtSide HS • Basketball Stat Tracker</title>
 
+  <!-- PWA & Mobile Web App Meta Tags -->
+  <meta name="theme-color" content="#090d16" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="CourtSide HS" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="description" content="Court-side High School Basketball Stat Tracker PWA for fast one-handed scoring and foul tracking." />
+
+  <!-- Fonts: Inter & JetBrains Mono for tabular numbers -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            court: {
+              bg: '#090d16',
+              card: '#111827',
+              elevated: '#1e293b',
+              border: '#283548'
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Court-side tactile optimizations */
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+    body {
+      background-color: #090d16;
+      color: #f8fafc;
+      font-family: 'Inter', system-ui, sans-serif;
+      overscroll-behavior-y: contain;
+      user-select: none;
+    }
+    input, textarea {
+      user-select: text;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .btn-tactile {
+      transition: transform 0.08s cubic-bezier(0.2, 0, 0, 1), filter 0.1s ease, background-color 0.15s ease;
+      touch-action: manipulation;
+    }
+    .btn-tactile:active {
+      transform: scale(0.94);
+      filter: brightness(1.15);
+    }
+    /* Hide scrollbars cleanly where appropriate */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes pulse-bonus {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.85; transform: scale(1.03); }
+    }
+    .bonus-badge {
+      animation: pulse-bonus 2s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col pb-24">
+
+  <!-- ==================== STICKY SCOREBOARD & QUARTER HEADER ==================== -->
+  <header class="sticky top-0 z-40 bg-[#0b111e]/95 backdrop-blur-md border-b border-slate-800 shadow-2xl">
+    <!-- Top Utility Bar -->
+    <div class="max-w-5xl mx-auto px-3 pt-2 pb-1 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <div class="w-6 h-6 rounded-lg bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400">
+          <!-- Basketball SVG Icon -->
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="12" cy="12" r="10"/>
+            <path d="M2.5 12h19M12 2.5v19M5.2 5.2c3.8 3.8 3.8 9.8 0 13.6M18.8 5.2c-3.8 3.8-3.8 9.8 0 13.6"/>
+          </svg>
+        </div>
+        <span class="text-xs font-extrabold tracking-wider uppercase text-slate-300">CourtSide <span class="text-amber-400">HS</span></span>
+        <span id="offline-indicator" class="hidden text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">OFFLINE READY</span>
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        <button onclick="openModal('install-modal')" class="btn-tactile px-2.5 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-300 text-xs font-semibold flex items-center gap-1 border border-slate-700/70" title="Install & Offline Info">
+          <svg class="w-3.5 h-3.5 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+          </svg>
+          <span class="hidden sm:inline">Install / PWA</span>
+        </button>
+
+        <button onclick="openModal('reset-modal')" class="btn-tactile px-2.5 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-300 text-xs font-semibold border border-slate-700/70">
+          New Game
+        </button>
+
+        <button id="undo-btn" onclick="undoLastEvent()" disabled class="btn-tactile px-3 py-1.5 rounded-lg bg-amber-500 disabled:bg-slate-800 text-slate-950 disabled:text-slate-500 font-extrabold text-xs tracking-wide uppercase flex items-center gap-1 shadow-lg shadow-amber-500/10 disabled:shadow-none">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 15L3 9m0 0l6-6M3 9h12a6 6 0 010 12h-3"/>
+          </svg>
+          UNDO
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Scoreboard Grid -->
+    <div class="max-w-5xl mx-auto px-3 py-1.5">
+      <div class="grid grid-cols-11 items-center gap-1.5 bg-slate-900/90 border border-slate-800 rounded-2xl p-2 shadow-inner">
+        
+        <!-- HOME TEAM PANEL (Cols 1-4) -->
+        <div class="col-span-4 flex flex-col justify-between rounded-xl p-2 border-l-4 transition-colors" id="home-header-card" style="border-left-color: #3b82f6; background: linear-gradient(135deg, rgba(59,130,246,0.12), rgba(15,23,42,0.6));">
+          <div class="flex items-center justify-between gap-1">
+            <button onclick="openTeamSettings('home')" class="text-left group flex items-center gap-1 min-w-0">
+              <span id="home-team-name-display" class="font-extrabold text-sm sm:text-base text-white truncate tracking-tight">HOME</span>
+              <svg class="w-3 h-3 text-slate-400 shrink-0 opacity-70 group-hover:opacity-100" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
+              </svg>
+            </button>
+            <span id="home-bonus-badge" class="hidden bonus-badge px-1.5 py-0.5 rounded bg-emerald-500 text-slate-950 font-black text-[10px] tracking-wider uppercase shadow">BONUS</span>
+          </div>
+
+          <div class="flex items-baseline justify-between my-0.5">
+            <span id="home-total-score" class="font-mono font-black text-3xl sm:text-4xl text-white tabular-nums leading-none">0</span>
+            <div class="text-right">
+              <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold"><span class="current-q-label">Q1</span> Fouls</div>
+              <div class="flex items-center justify-end gap-1 mt-0.5">
+                <span id="home-team-fouls" class="font-mono font-extrabold text-sm text-amber-400 tabular-nums">0</span>
+                <span class="text-[10px] text-slate-500">/5</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Home Timeouts -->
+          <div class="flex items-center justify-between pt-1 border-t border-slate-800/80">
+            <span class="text-[10px] font-bold uppercase text-slate-400">TO</span>
+            <button onclick="toggleTimeout('home')" class="btn-tactile flex items-center gap-1 py-0.5 px-1 rounded hover:bg-slate-800" title="Tap to use/restore timeout" id="home-timeouts-dots">
+              <!-- Populated by JS -->
+            </button>
+          </div>
+        </div>
+
+        <!-- CENTER QUARTER & MINI LINE SCORE (Cols 5-7) -->
+        <div class="col-span-3 flex flex-col items-center justify-center gap-1.5 px-0.5">
+          <!-- Quarter Selector Pills -->
+          <div class="grid grid-cols-5 gap-0.5 w-full bg-slate-950 p-0.5 rounded-xl border border-slate-800" id="quarter-selector">
+            <button onclick="setQuarter('Q1')" data-q="Q1" class="q-btn btn-tactile py-1.5 rounded-lg text-[11px] font-extrabold text-center transition-colors">Q1</button>
+            <button onclick="setQuarter('Q2')" data-q="Q2" class="q-btn btn-tactile py-1.5 rounded-lg text-[11px] font-extrabold text-center transition-colors">Q2</button>
+            <button onclick="setQuarter('Q3')" data-q="Q3" class="q-btn btn-tactile py-1.5 rounded-lg text-[11px] font-extrabold text-center transition-colors">Q3</button>
+            <button onclick="setQuarter('Q4')" data-q="Q4" class="q-btn btn-tactile py-1.5 rounded-lg text-[11px] font-extrabold text-center transition-colors">Q4</button>
+            <button onclick="setQuarter('OT')" data-q="OT" class="q-btn btn-tactile py-1.5 rounded-lg text-[11px] font-extrabold text-center transition-colors">OT</button>
+          </div>
+
+          <!-- Mini Quarter-by-Quarter Breakdown -->
+          <div class="w-full bg-slate-950/80 border border-slate-800/80 rounded-lg px-1.5 py-1 overflow-x-auto no-scrollbar">
+            <table class="w-full text-[10px] font-mono tabular-nums text-center">
+              <thead>
+                <tr class="text-slate-500 border-b border-slate-800/80">
+                  <th class="text-left font-bold">TM</th>
+                  <th>1</th>
+                  <th>2</th>
+                  <th>3</th>
+                  <th>4</th>
+                  <th id="mini-ot-th" class="hidden">OT</th>
+                </tr>
+              </thead>
+              <tbody class="text-slate-300 font-bold">
+                <tr>
+                  <td class="text-left text-slate-400 font-sans font-extrabold">H</td>
+                  <td id="mini-h-Q1">0</td>
+                  <td id="mini-h-Q2">0</td>
+                  <td id="mini-h-Q3">0</td>
+                  <td id="mini-h-Q4">0</td>
+                  <td id="mini-h-OT" class="hidden">0</td>
+                </tr>
+                <tr>
+                  <td class="text-left text-slate-400 font-sans font-extrabold">A</td>
+                  <td id="mini-a-Q1">0</td>
+                  <td id="mini-a-Q2">0</td>
+                  <td id="mini-a-Q3">0</td>
+                  <td id="mini-a-Q4">0</td>
+                  <td id="mini-a-OT" class="hidden">0</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- AWAY TEAM PANEL (Cols 8-11) -->
+        <div class="col-span-4 flex flex-col justify-between rounded-xl p-2 border-r-4 transition-colors" id="away-header-card" style="border-right-color: #ef4444; background: linear-gradient(225deg, rgba(239,68,68,0.12), rgba(15,23,42,0.6));">
+          <div class="flex items-center justify-between gap-1">
+            <span id="away-bonus-badge" class="hidden bonus-badge px-1.5 py-0.5 rounded bg-emerald-500 text-slate-950 font-black text-[10px] tracking-wider uppercase shadow">BONUS</span>
+            <button onclick="openTeamSettings('away')" class="text-right group flex items-center justify-end gap-1 min-w-0 ml-auto">
+              <svg class="w-3 h-3 text-slate-400 shrink-0 opacity-70 group-hover:opacity-100" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
+              </svg>
+              <span id="away-team-name-display" class="font-extrabold text-sm sm:text-base text-white truncate tracking-tight">AWAY</span>
+            </button>
+          </div>
+
+          <div class="flex items-baseline justify-between my-0.5">
+            <div class="text-left">
+              <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold"><span class="current-q-label">Q1</span> Fouls</div>
+              <div class="flex items-center gap-1 mt-0.5">
+                <span id="away-team-fouls" class="font-mono font-extrabold text-sm text-amber-400 tabular-nums">0</span>
+                <span class="text-[10px] text-slate-500">/5</span>
+              </div>
+            </div>
+            <span id="away-total-score" class="font-mono font-black text-3xl sm:text-4xl text-white tabular-nums leading-none">0</span>
+          </div>
+
+          <!-- Away Timeouts -->
+          <div class="flex items-center justify-between pt-1 border-t border-slate-800/80">
+            <button onclick="toggleTimeout('away')" class="btn-tactile flex items-center gap-1 py-0.5 px-1 rounded hover:bg-slate-800" title="Tap to use/restore timeout" id="away-timeouts-dots">
+              <!-- Populated by JS -->
+            </button>
+            <span class="text-[10px] font-bold uppercase text-slate-400">TO</span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT AREA ==================== -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-3 pt-3">
+
+    <!-- VIEW 1: COURT-SIDE SCORING & ROSTERS -->
+    <section id="view-court" class="space-y-3">
+      <!-- Team Switcher Tabs & Split View Toggle -->
+      <div class="flex items-center gap-2">
+        <div id="mobile-team-tabs" class="flex-1 grid grid-cols-2 gap-1.5 bg-slate-900 p-1 rounded-xl border border-slate-800">
+          <button id="tab-home" onclick="setActiveTeam('home')" class="btn-tactile py-2.5 px-3 rounded-lg font-extrabold text-sm flex items-center justify-between transition-all bg-slate-800 text-white shadow">
+            <span class="flex items-center gap-2 truncate">
+              <span id="tab-home-dot" class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: #3b82f6;"></span>
+              <span id="tab-home-name" class="truncate">HOME</span>
+            </span>
+            <span id="tab-home-score" class="font-mono font-black text-base tabular-nums ml-1">0</span>
+          </button>
+
+          <button id="tab-away" onclick="setActiveTeam('away')" class="btn-tactile py-2.5 px-3 rounded-lg font-extrabold text-sm flex items-center justify-between transition-all text-slate-400 hover:text-white">
+            <span class="flex items-center gap-2 truncate">
+              <span id="tab-away-dot" class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: #ef4444;"></span>
+              <span id="tab-away-name" class="truncate">AWAY</span>
+            </span>
+            <span id="tab-away-score" class="font-mono font-black text-base tabular-nums ml-1">0</span>
+          </button>
+        </div>
+
+        <!-- Split View Toggle -->
+        <button id="split-view-btn" onclick="toggleSplitView()" class="btn-tactile py-2.5 px-3 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-white text-xs font-bold flex items-center gap-1.5 shrink-0" title="Toggle Side-by-Side Split View">
+          <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <rect x="3" y="4" width="18" height="16" rx="2"/>
+            <line x1="12" y1="4" x2="12" y2="20"/>
+          </svg>
+          <span class="hidden sm:inline" id="split-view-label">Split View</span>
+        </button>
+      </div>
+
+      <!-- Rosters Container (1-col mobile, 2-col in Split View) -->
+      <div id="rosters-grid" class="grid grid-cols-1 gap-4">
+        
+        <!-- HOME ROSTER PANEL -->
+        <div id="panel-home" class="space-y-2.5">
+          <!-- Quick-Add Player Bar -->
+          <div class="bg-slate-900/95 border border-slate-800 rounded-2xl p-2.5 shadow-lg">
+            <div class="flex items-center justify-between mb-2">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full" id="panel-home-dot" style="background-color: #3b82f6;"></span>
+                <h2 id="panel-home-title" class="text-xs font-extrabold uppercase tracking-wider text-slate-300">HOME ROSTER</h2>
+              </div>
+              <button onclick="openBulkImport('home')" class="btn-tactile text-xs font-bold text-sky-400 hover:text-sky-300 bg-sky-500/10 border border-sky-500/20 px-2.5 py-1 rounded-lg flex items-center gap-1">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                </svg>
+                Bulk Import
+              </button>
+            </div>
+            <form onsubmit="handleQuickAdd(event, 'home')" class="flex gap-1.5">
+              <input id="quick-num-home" type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="2" placeholder="#" aria-label="Home Jersey Number"
+                class="w-16 bg-slate-950 border border-slate-700 focus:border-amber-400 rounded-xl px-2.5 py-2.5 text-center font-mono font-extrabold text-base text-white placeholder-slate-500 outline-none" />
+              <input id="quick-name-home" type="text" maxlength="22" placeholder="Player Name (optional)" aria-label="Home Player Name"
+                class="flex-1 min-w-0 bg-slate-950 border border-slate-700 focus:border-amber-400 rounded-xl px-3 py-2.5 text-sm font-medium text-white placeholder-slate-500 outline-none" />
+              <button type="submit" class="btn-tactile bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-sm px-4 py-2.5 rounded-xl shrink-0 shadow">
+                + Add
+              </button>
+            </form>
+          </div>
+
+          <!-- Home Player Cards List -->
+          <div id="roster-list-home" class="space-y-2"></div>
+        </div>
+
+        <!-- AWAY ROSTER PANEL -->
+        <div id="panel-away" class="hidden space-y-2.5">
+          <!-- Quick-Add Player Bar -->
+          <div class="bg-slate-900/95 border border-slate-800 rounded-2xl p-2.5 shadow-lg">
+            <div class="flex items-center justify-between mb-2">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full" id="panel-away-dot" style="background-color: #ef4444;"></span>
+                <h2 id="panel-away-title" class="text-xs font-extrabold uppercase tracking-wider text-slate-300">AWAY ROSTER</h2>
+              </div>
+              <button onclick="openBulkImport('away')" class="btn-tactile text-xs font-bold text-sky-400 hover:text-sky-300 bg-sky-500/10 border border-sky-500/20 px-2.5 py-1 rounded-lg flex items-center gap-1">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                </svg>
+                Bulk Import
+              </button>
+            </div>
+            <form onsubmit="handleQuickAdd(event, 'away')" class="flex gap-1.5">
+              <input id="quick-num-away" type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="2" placeholder="#" aria-label="Away Jersey Number"
+                class="w-16 bg-slate-950 border border-slate-700 focus:border-amber-400 rounded-xl px-2.5 py-2.5 text-center font-mono font-extrabold text-base text-white placeholder-slate-500 outline-none" />
+              <input id="quick-name-away" type="text" maxlength="22" placeholder="Player Name (optional)" aria-label="Away Player Name"
+                class="flex-1 min-w-0 bg-slate-950 border border-slate-700 focus:border-amber-400 rounded-xl px-3 py-2.5 text-sm font-medium text-white placeholder-slate-500 outline-none" />
+              <button type="submit" class="btn-tactile bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-sm px-4 py-2.5 rounded-xl shrink-0 shadow">
+                + Add
+              </button>
+            </form>
+          </div>
+
+          <!-- Away Player Cards List -->
+          <div id="roster-list-away" class="space-y-2"></div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- VIEW 2: PLAY-BY-PLAY LOG -->
+    <section id="view-log" class="hidden space-y-3">
+      <div class="flex items-center justify-between bg-slate-900 border border-slate-800 rounded-2xl p-3">
+        <div>
+          <h2 class="text-base font-extrabold text-white">Play-by-Play Log</h2>
+          <p class="text-xs text-slate-400">Delete any entry to automatically recalculate scores & fouls.</p>
+        </div>
+        <span id="log-count-badge" class="font-mono text-xs font-bold bg-slate-800 text-slate-300 px-2.5 py-1 rounded-lg border border-slate-700">0 plays</span>
+      </div>
+
+      <div id="play-by-play-list" class="space-y-2"></div>
+    </section>
+
+    <!-- VIEW 3: FULL BOX SCORE & EXPORT -->
+    <section id="view-boxscore" class="hidden space-y-4">
+      <!-- Export Actions Bar -->
+      <div class="grid grid-cols-2 gap-2">
+        <button onclick="copyBoxScoreText()" class="btn-tactile py-3 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/20">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/>
+          </svg>
+          Copy Box Score
+        </button>
+
+        <button onclick="downloadCSV()" class="btn-tactile py-3 px-4 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white font-extrabold text-sm flex items-center justify-center gap-2 border border-slate-700">
+          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+          </svg>
+          Download CSV
+        </button>
+      </div>
+
+      <!-- Quarter-by-Quarter Line Score Table -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+        <div class="px-3.5 py-2.5 bg-slate-800/60 border-b border-slate-800 flex items-center justify-between">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-300">Quarter-by-Quarter Score</h3>
+          <span class="text-[11px] font-bold text-slate-400">NFHS Rules</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm font-mono tabular-nums text-center">
+            <thead>
+              <tr class="text-xs text-slate-400 border-b border-slate-800 bg-slate-950/40">
+                <th class="text-left py-2.5 px-3.5 font-sans font-bold">TEAM</th>
+                <th class="py-2.5 px-2">Q1</th>
+                <th class="py-2.5 px-2">Q2</th>
+                <th class="py-2.5 px-2">Q3</th>
+                <th class="py-2.5 px-2">Q4</th>
+                <th class="py-2.5 px-2">OT</th>
+                <th class="py-2.5 px-3.5 text-amber-400 font-black">TOTAL</th>
+              </tr>
+            </thead>
+            <tbody id="boxscore-quarter-tbody" class="divide-y divide-slate-800/80 font-bold">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Home Team Full Box Score -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+        <div class="px-3.5 py-2.5 bg-slate-800/60 border-b border-slate-800 flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span id="bs-home-dot" class="w-2.5 h-2.5 rounded-full" style="background-color:#3b82f6;"></span>
+            <h3 id="bs-home-title" class="text-xs font-extrabold uppercase tracking-wider text-white">HOME BOX SCORE</h3>
+          </div>
+          <span id="bs-home-total-badge" class="font-mono text-xs font-extrabold text-slate-300">0 PTS</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs sm:text-sm font-mono tabular-nums text-center">
+            <thead>
+              <tr class="text-[11px] text-slate-400 border-b border-slate-800 bg-slate-950/40">
+                <th class="text-left py-2 px-3 font-sans"># / PLAYER</th>
+                <th class="py-2 px-2 text-white font-black">PTS</th>
+                <th class="py-2 px-2">2PM</th>
+                <th class="py-2 px-2">3PM</th>
+                <th class="py-2 px-2">FTM</th>
+                <th class="py-2 px-3">PF</th>
+              </tr>
+            </thead>
+            <tbody id="bs-home-tbody" class="divide-y divide-slate-800/60"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Away Team Full Box Score -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+        <div class="px-3.5 py-2.5 bg-slate-800/60 border-b border-slate-800 flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span id="bs-away-dot" class="w-2.5 h-2.5 rounded-full" style="background-color:#ef4444;"></span>
+            <h3 id="bs-away-title" class="text-xs font-extrabold uppercase tracking-wider text-white">AWAY BOX SCORE</h3>
+          </div>
+          <span id="bs-away-total-badge" class="font-mono text-xs font-extrabold text-slate-300">0 PTS</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs sm:text-sm font-mono tabular-nums text-center">
+            <thead>
+              <tr class="text-[11px] text-slate-400 border-b border-slate-800 bg-slate-950/40">
+                <th class="text-left py-2 px-3 font-sans"># / PLAYER</th>
+                <th class="py-2 px-2 text-white font-black">PTS</th>
+                <th class="py-2 px-2">2PM</th>
+                <th class="py-2 px-2">3PM</th>
+                <th class="py-2 px-2">FTM</th>
+                <th class="py-2 px-3">PF</th>
+              </tr>
+            </thead>
+            <tbody id="bs-away-tbody" class="divide-y divide-slate-800/60"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== FIXED BOTTOM NAVIGATION BAR ==================== -->
+  <nav class="fixed bottom-0 inset-x-0 z-40 bg-[#0b111e]/95 backdrop-blur-md border-t border-slate-800 safe-area-pb">
+    <div class="max-w-5xl mx-auto grid grid-cols-3 h-16">
+      <button onclick="switchMainView('court')" id="nav-court" class="btn-tactile flex flex-col items-center justify-center gap-1 text-amber-400 font-bold text-xs">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9"/>
+          <path d="M3.6 12h16.8M12 3.6v16.8"/>
+        </svg>
+        <span>Court Tracker</span>
+      </button>
+
+      <button onclick="switchMainView('log')" id="nav-log" class="btn-tactile flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-200 font-bold text-xs relative">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10"/>
+        </svg>
+        <span>Play-by-Play</span>
+        <span id="nav-log-pill" class="hidden absolute top-2 right-1/4 bg-slate-800 text-slate-300 border border-slate-700 text-[10px] font-mono px-1.5 rounded-full">0</span>
+      </button>
+
+      <button onclick="switchMainView('boxscore')" id="nav-boxscore" class="btn-tactile flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-200 font-bold text-xs">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+        </svg>
+        <span>Box Score</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toast-container" class="fixed bottom-20 inset-x-0 z-50 flex justify-center px-4 pointer-events-none">
+    <div id="toast-box" class="hidden bg-slate-800 border border-slate-600 text-white px-4 py-2.5 rounded-2xl shadow-2xl text-xs sm:text-sm font-bold flex items-center gap-2 max-w-md">
+      <span id="toast-dot" class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
+      <span id="toast-msg">Action recorded</span>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 1: TEAM SETTINGS (NAME & ACCENT COLOR) ==================== -->
+  <div id="team-settings-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-3xl w-full max-w-sm p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 id="team-settings-title" class="text-base font-extrabold text-white">Edit Team</h3>
+        <button onclick="closeModal('team-settings-modal')" class="text-slate-400 hover:text-white p-1">✕</button>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-400 mb-1">Team Name</label>
+          <input id="edit-team-name-input" type="text" maxlength="20" class="w-full bg-slate-950 border border-slate-700 focus:border-amber-400 rounded-xl px-3.5 py-2.5 text-white font-bold outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-400 mb-1.5">Jersey / Accent Color</label>
+          <div class="grid grid-cols-6 gap-2" id="color-swatch-grid">
+            <!-- Swatches injected by JS -->
+          </div>
+        </div>
+      </div>
+
+      <div class="flex gap-2 pt-2">
+        <button onclick="closeModal('team-settings-modal')" class="btn-tactile flex-1 py-2.5 rounded-xl bg-slate-800 text-slate-300 font-bold text-sm">Cancel</button>
+        <button onclick="saveTeamSettings()" class="btn-tactile flex-1 py-2.5 rounded-xl bg-amber-500 text-slate-950 font-extrabold text-sm">Save Team</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 2: BULK IMPORT ROSTER ==================== -->
+  <div id="bulk-import-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-3xl w-full max-w-md p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 id="bulk-import-title" class="text-base font-extrabold text-white">Bulk Import Roster</h3>
+        <button onclick="closeModal('bulk-import-modal')" class="text-slate-400 hover:text-white p-1">✕</button>
+      </div>
+
+      <p class="text-xs text-slate-400 leading-relaxed">
+        Paste jersey numbers and optional names separated by commas or new lines. Examples:<br/>
+        <span class="font-mono text-slate-300">4 Smith, 12 Jones, 23 Davis</span> or <span class="font-mono text-slate-300">4, 12, 23, 30</span>
+      </p>
+
+      <textarea id="bulk-import-textarea" rows="5" placeholder="4 Smith&#10;12 Jones&#10;23 Davis&#10;30"
+        class="w-full bg-slate-950 border border-slate-700 focus:border-amber-400 rounded-2xl p-3 text-sm font-mono text-white placeholder-slate-600 outline-none"></textarea>
+
+      <div class="flex gap-2">
+        <button onclick="closeModal('bulk-import-modal')" class="btn-tactile flex-1 py-2.5 rounded-xl bg-slate-800 text-slate-300 font-bold text-sm">Cancel</button>
+        <button onclick="processBulkImport()" class="btn-tactile flex-1 py-2.5 rounded-xl bg-sky-500 text-slate-950 font-extrabold text-sm">Import Players</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 3: NEW GAME / RESET ==================== -->
+  <div id="reset-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-3xl w-full max-w-sm p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-white">Start New Game</h3>
+        <button onclick="closeModal('reset-modal')" class="text-slate-400 hover:text-white p-1">✕</button>
+      </div>
+
+      <p class="text-xs text-slate-300 leading-relaxed">
+        Choose how you want to reset the scoreboard. Keeping rosters clears all points, fouls, timeouts, and play-by-play history while keeping your current players.
+      </p>
+
+      <div class="space-y-2.5">
+        <button onclick="resetGame(true)" class="btn-tactile w-full py-3 px-4 rounded-xl bg-amber-500 text-slate-950 font-extrabold text-sm text-left flex items-center justify-between">
+          <span>Reset Stats Only (Keep Rosters)</span>
+          <span>→</span>
+        </button>
+
+        <button onclick="resetGame(false)" class="btn-tactile w-full py-3 px-4 rounded-xl bg-rose-600/20 border border-rose-500/40 text-rose-300 font-extrabold text-sm text-left flex items-center justify-between">
+          <span>Clear Everything (Fresh Start)</span>
+          <span>✕</span>
+        </button>
+
+        <button onclick="closeModal('reset-modal')" class="btn-tactile w-full py-2.5 rounded-xl bg-slate-800 text-slate-400 font-bold text-sm">
+          Cancel
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 4: PWA INSTALL & OFFLINE INFO ==================== -->
+  <div id="install-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-3xl w-full max-w-md p-5 space-y-4 shadow-2xl max-h-[85vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-white flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+          Install & Offline Bleacher Mode
+        </h3>
+        <button onclick="closeModal('install-modal')" class="text-slate-400 hover:text-white p-1">✕</button>
+      </div>
+
+      <div class="space-y-3 text-xs text-slate-300 leading-relaxed">
+        <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3">
+          <div class="font-extrabold text-emerald-400 uppercase tracking-wider mb-1">Auto-Save Active</div>
+          <p>Every tap is saved immediately to your phone's local storage. Locking your screen at halftime or losing cell signal inside a gymnasium will never lose your game.</p>
+        </div>
+
+        <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3 space-y-2">
+          <div class="font-extrabold text-sky-400 uppercase tracking-wider">Add to Home Screen (Full-Screen App)</div>
+          <p><strong class="text-white">iPhone / iPad (Safari):</strong> Tap the <span class="px-1.5 py-0.5 bg-slate-800 rounded text-white font-bold">Share</span> icon at the bottom of Safari, scroll down, and tap <span class="px-1.5 py-0.5 bg-slate-800 rounded text-white font-bold">Add to Home Screen</span>.</p>
+          <p><strong class="text-white">Android (Chrome):</strong> Tap the <span class="px-1.5 py-0.5 bg-slate-800 rounded text-white font-bold">⋮ Menu</span> in the top-right corner and tap <span class="px-1.5 py-0.5 bg-slate-800 rounded text-white font-bold">Install app</span> or <span class="px-1.5 py-0.5 bg-slate-800 rounded text-white font-bold">Add to Home screen</span>.</p>
+        </div>
+
+        <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3">
+          <div class="font-extrabold text-amber-400 uppercase tracking-wider mb-1">NFHS High School Rules Built-In</div>
+          <ul class="list-disc pl-4 space-y-1 text-slate-300">
+            <li><strong>5 Team Fouls / Quarter:</strong> Automatically triggers the green <span class="text-emerald-400 font-bold">BONUS</span> badge (2 free throws) for the opponent and resets when advancing quarters.</li>
+            <li><strong>Player Foul Alerts:</strong> Highlights players in <strong>Light Brown (3 FOULS)</strong> at 3 personal fouls, <strong>Amber-Brown (FOUL TROUBLE)</strong> at 4 personal fouls, and <strong>Red (FOULED OUT)</strong> at 5 personal fouls.</li>
+          </ul>
+        </div>
+      </div>
+
+      <button onclick="closeModal('install-modal')" class="btn-tactile w-full py-3 rounded-xl bg-amber-500 text-slate-950 font-extrabold text-sm">
+        Got It
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 5: EDIT PLAYER STATS & INFO ==================== -->
+  <div id="edit-player-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-3xl w-full max-w-sm p-5 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 id="edit-player-modal-title" class="text-base font-extrabold text-white">Edit Player</h3>
+          <p id="edit-player-modal-subtitle" class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Adjust points, fouls, or roster info</p>
+        </div>
+        <button onclick="closeModal('edit-player-modal')" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800">✕</button>
+      </div>
+
+      <!-- Jersey # & Name -->
+      <div class="flex gap-2">
+        <div class="w-20">
+          <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Jersey #</label>
+          <input id="edit-player-number" type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="2"
+            class="w-full bg-slate-950 border border-slate-700 focus:border-amber-400 rounded-xl px-2.5 py-2 text-center font-mono font-extrabold text-base text-white outline-none" />
+        </div>
+        <div class="flex-1 min-w-0">
+          <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Player Name</label>
+          <input id="edit-player-name" type="text" maxlength="22" placeholder="Optional"
+            class="w-full bg-slate-950 border border-slate-700 focus:border-amber-400 rounded-xl px-3 py-2 text-sm font-bold text-white placeholder-slate-600 outline-none" />
+        </div>
+      </div>
+
+      <!-- Points Adjustment -->
+      <div class="bg-slate-950/90 border border-slate-800 rounded-2xl p-3 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-slate-300">Total Points</span>
+          <span id="edit-pts-delta-badge" class="text-[11px] font-mono font-bold text-slate-500">No change</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="adjustEditPoints(-1)"
+            class="btn-tactile w-14 h-12 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-rose-300 font-mono font-black text-lg flex items-center justify-center">
+            -1
+          </button>
+          <input id="edit-player-pts" type="number" min="0" max="999" inputmode="numeric" oninput="onEditPointsInput()"
+            class="flex-1 min-w-0 h-12 bg-slate-900 border border-slate-700 focus:border-amber-400 rounded-xl text-center font-mono font-black text-2xl text-white outline-none tabular-nums" />
+          <button type="button" onclick="adjustEditPoints(1)"
+            class="btn-tactile w-14 h-12 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-emerald-300 font-mono font-black text-lg flex items-center justify-center">
+            +1
+          </button>
+        </div>
+      </div>
+
+      <!-- Personal Fouls Adjustment -->
+      <div class="bg-slate-950/90 border border-slate-800 rounded-2xl p-3 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-slate-300">Personal Fouls</span>
+          <span id="edit-foul-status-label" class="text-[11px] font-mono font-bold text-slate-400">0 PF</span>
+        </div>
+
+        <div class="flex items-center justify-between gap-2">
+          <button type="button" onclick="adjustEditFouls(-1)"
+            class="btn-tactile w-14 h-11 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-mono font-black text-lg flex items-center justify-center">
+            -1
+          </button>
+          <div class="flex-1 text-center font-mono font-black text-2xl text-white tabular-nums" id="edit-player-fouls-display">0</div>
+          <button type="button" onclick="adjustEditFouls(1)"
+            class="btn-tactile w-14 h-11 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 font-mono font-black text-lg flex items-center justify-center">
+            +1
+          </button>
+        </div>
+
+        <!-- Quick-tap 0-5 foul pills -->
+        <div class="grid grid-cols-6 gap-1.5 pt-0.5" id="edit-foul-pills">
+          <button type="button" onclick="setEditFouls(0)" data-pf="0" class="edit-pf-pill btn-tactile py-2 rounded-lg font-mono font-extrabold text-xs border">0</button>
+          <button type="button" onclick="setEditFouls(1)" data-pf="1" class="edit-pf-pill btn-tactile py-2 rounded-lg font-mono font-extrabold text-xs border">1</button>
+          <button type="button" onclick="setEditFouls(2)" data-pf="2" class="edit-pf-pill btn-tactile py-2 rounded-lg font-mono font-extrabold text-xs border">2</button>
+          <button type="button" onclick="setEditFouls(3)" data-pf="3" class="edit-pf-pill btn-tactile py-2 rounded-lg font-mono font-extrabold text-xs border">3</button>
+          <button type="button" onclick="setEditFouls(4)" data-pf="4" class="edit-pf-pill btn-tactile py-2 rounded-lg font-mono font-extrabold text-xs border">4</button>
+          <button type="button" onclick="setEditFouls(5)" data-pf="5" class="edit-pf-pill btn-tactile py-2 rounded-lg font-mono font-extrabold text-xs border">5</button>
+        </div>
+      </div>
+
+      <!-- Remove Player Section (with inline two-step confirmation) -->
+      <div class="pt-1 border-t border-slate-800/80">
+        <button id="edit-remove-player-btn" type="button" onclick="promptRemovePlayer()"
+          class="btn-tactile w-full py-2 px-3 rounded-xl bg-rose-950/40 hover:bg-rose-950/70 border border-rose-500/30 text-rose-300 font-bold text-xs flex items-center justify-center gap-1.5">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+          </svg>
+          <span>Remove Player from Roster</span>
+        </button>
+
+        <div id="edit-remove-confirm-box" class="hidden bg-rose-950/60 border border-rose-500/50 rounded-xl p-2.5 space-y-2">
+          <p class="text-[11px] font-bold text-rose-200 text-center">Remove this player and their logged plays from the roster?</p>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="cancelRemovePlayerPrompt()" class="btn-tactile py-1.5 rounded-lg bg-slate-800 text-slate-300 font-bold text-xs">Keep Player</button>
+            <button type="button" onclick="confirmRemoveEditedPlayer()" class="btn-tactile py-1.5 rounded-lg bg-rose-600 text-white font-extrabold text-xs">Yes, Remove</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cancel / Save Actions -->
+      <div class="flex gap-2 pt-1">
+        <button type="button" onclick="closeModal('edit-player-modal')" class="btn-tactile flex-1 py-3 rounded-xl bg-slate-800 text-slate-300 font-bold text-sm">Cancel</button>
+        <button type="button" onclick="saveEditedPlayer()" class="btn-tactile flex-1 py-3 rounded-xl bg-amber-500 text-slate-950 font-extrabold text-sm shadow-lg shadow-amber-500/15">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== JAVASCRIPT: EVENT-SOURCED ENGINE & PWA SETUP ==================== -->
+  <script>
+    /**
+     * 1. PWA MANIFEST & SAFE SERVICE WORKER REGISTRATION
+     */
+    (function setupPWA() {
+      try {
+        // Inline SVG Basketball App Icon
+        const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+          <rect width="512" height="512" rx="112" fill="#090d16"/>
+          <circle cx="256" cy="256" r="180" fill="#f59e0b"/>
+          <path d="M76 256h360M256 76v360M128 128c70 70 70 186 0 256M384 128c-70 70-70 186 0 256" stroke="#090d16" stroke-width="24" fill="none"/>
+        </svg>`;
+        const iconUrl = 'data:image/svg+xml;base64,' + btoa(svgIcon);
+
+        const manifest = {
+          name: 'CourtSide HS Basketball Tracker',
+          short_name: 'CourtSide HS',
+          description: 'Mobile-first court-side high school basketball stat tracker.',
+          start_url: window.location.href,
+          display: 'standalone',
+          background_color: '#090d16',
+          theme_color: '#090d16',
+          icons: [
+            { src: iconUrl, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
+            { src: iconUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
+          ]
+        };
+
+        const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+        const manifestLink = document.createElement('link');
+        manifestLink.rel = 'manifest';
+        manifestLink.href = URL.createObjectURL(manifestBlob);
+        document.head.appendChild(manifestLink);
+
+        // Register lightweight offline Service Worker safely on HTTPS or localhost
+        const isLocalhost = ['localhost', '127.0.0.1'].includes(window.location.hostname);
+        const isSecure = window.location.protocol === 'https:';
+        if ('serviceWorker' in navigator && (isSecure || isLocalhost)) {
+          const swCode = `
+            const CACHE_NAME = 'courtside-hs-v1';
+            self.addEventListener('install', (e) => {
+              self.skipWaiting();
+            });
+            self.addEventListener('activate', (e) => {
+              e.waitUntil(self.clients.claim());
+            });
+            self.addEventListener('fetch', (e) => {
+              if (e.request.method !== 'GET') return;
+              e.respondWith(
+                fetch(e.request)
+                  .then((res) => {
+                    const clone = res.clone();
+                    caches.open(CACHE_NAME).then((cache) => cache.put(e.request, clone));
+                    return res;
+                  })
+                  .catch(() => caches.match(e.request))
+              );
+            });
+          `;
+          const swBlob = new Blob([swCode], { type: 'application/javascript' });
+          navigator.serviceWorker.register(URL.createObjectURL(swBlob))
+            .then(() => {
+              const badge = document.getElementById('offline-indicator');
+              if (badge) badge.classList.remove('hidden');
+            })
+            .catch(() => { /* Ignore if sandboxed iframe blocks SW */ });
+        }
+      } catch (err) {
+        console.warn('PWA setup notice:', err);
+      }
+    })();
+
+    /**
+     * 2. APPLICATION STATE & EVENT-SOURCED ENGINE
+     */
+    const STORAGE_KEY = 'courtside_hs_state_v1';
+    const QUARTERS = ['Q1', 'Q2', 'Q3', 'Q4', 'OT'];
+    const MAX_TIMEOUTS = 5;
+    const ACCENT_COLORS = [
+      { name: 'Royal Blue', hex: '#3b82f6' },
+      { name: 'Crimson Red', hex: '#ef4444' },
+      { name: 'Emerald Green', hex: '#10b981' },
+      { name: 'Amber Gold', hex: '#f59e0b' },
+      { name: 'Purple', hex: '#a855f7' },
+      { name: 'Orange', hex: '#f97316' },
+      { name: 'Cyan', hex: '#06b6d4' },
+      { name: 'Pink', hex: '#ec4899' },
+      { name: 'Lime', hex: '#84cc16' },
+      { name: 'Indigo', hex: '#6366f1' },
+      { name: 'Silver', hex: '#94a3b8' },
+      { name: 'Teal', hex: '#14b8a6' }
+    ];
+
+    function createDefaultState() {
+      return {
+        teams: {
+          home: {
+            name: 'HOME',
+            color: '#3b82f6',
+            players: [
+              { id: 'h-4', number: '4', name: '' },
+              { id: 'h-10', number: '10', name: '' },
+              { id: 'h-12', number: '12', name: '' },
+              { id: 'h-23', number: '23', name: '' },
+              { id: 'h-32', number: '32', name: '' }
+            ]
+          },
+          away: {
+            name: 'AWAY',
+            color: '#ef4444',
+            players: [
+              { id: 'a-3', number: '3', name: '' },
+              { id: 'a-5', number: '5', name: '' },
+              { id: 'a-11', number: '11', name: '' },
+              { id: 'a-21', number: '21', name: '' },
+              { id: 'a-34', number: '34', name: '' }
+            ]
+          }
+        },
+        currentQuarter: 'Q1',
+        events: [],
+        ui: {
+          activeTeam: 'home',
+          splitView: false,
+          activeView: 'court'
+        }
+      };
+    }
+
+    let state = loadState();
+    let editingTeamKey = 'home';
+    let selectedSwatchColor = '#3b82f6';
+    let bulkImportTeamKey = 'home';
+    let toastTimer = null;
+    let editPlayerState = {
+      teamKey: 'home',
+      playerId: null,
+      origPts: 0,
+      origFouls: 0,
+      newPts: 0,
+      newFouls: 0
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createDefaultState();
+        const parsed = JSON.parse(raw);
+        const def = createDefaultState();
+        return {
+          teams: {
+            home: {
+              name: parsed?.teams?.home?.name || def.teams.home.name,
+              color: parsed?.teams?.home?.color || def.teams.home.color,
+              players: Array.isArray(parsed?.teams?.home?.players) ? parsed.teams.home.players : def.teams.home.players
+            },
+            away: {
+              name: parsed?.teams?.away?.name || def.teams.away.name,
+              color: parsed?.teams?.away?.color || def.teams.away.color,
+              players: Array.isArray(parsed?.teams?.away?.players) ? parsed.teams.away.players : def.teams.away.players
+            }
+          },
+          currentQuarter: QUARTERS.includes(parsed?.currentQuarter) ? parsed.currentQuarter : 'Q1',
+          events: Array.isArray(parsed?.events) ? parsed.events : [],
+          ui: {
+            activeTeam: parsed?.ui?.activeTeam === 'away' ? 'away' : 'home',
+            splitView: Boolean(parsed?.ui?.splitView),
+            activeView: ['court', 'log', 'boxscore'].includes(parsed?.ui?.activeView) ? parsed.ui.activeView : 'court'
+          }
+        };
+      } catch (err) {
+        console.warn('Could not load saved state, using default:', err);
+        return createDefaultState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        console.warn('Could not save state to localStorage:', err);
+      }
+    }
+
+    function computeDerivedStats() {
+      const makeTeamStats = (teamKey) => {
+        const playerMap = {};
+        state.teams[teamKey].players.forEach((p) => {
+          playerMap[p.id] = { pts: 0, fg2m: 0, fg3m: 0, ftm: 0, pf: 0 };
+        });
+        return {
+          totalScore: 0,
+          quarterScores: { Q1: 0, Q2: 0, Q3: 0, Q4: 0, OT: 0 },
+          quarterFouls: { Q1: 0, Q2: 0, Q3: 0, Q4: 0, OT: 0 },
+          timeoutsUsed: 0,
+          players: playerMap
+        };
+      };
+
+      const stats = {
+        home: makeTeamStats('home'),
+        away: makeTeamStats('away')
+      };
+
+      const annotatedEvents = [];
+
+      state.events.forEach((ev) => {
+        const teamBucket = stats[ev.team];
+        if (!teamBucket) return;
+
+        if (ev.type === 'SCORE') {
+          const pts = Number(ev.points) || 0;
+          teamBucket.totalScore += pts;
+          if (teamBucket.quarterScores[ev.quarter] !== undefined) {
+            teamBucket.quarterScores[ev.quarter] += pts;
+          }
+          if (ev.playerId && teamBucket.players[ev.playerId]) {
+            const pStat = teamBucket.players[ev.playerId];
+            pStat.pts += pts;
+            if (pts === 1) pStat.ftm += 1;
+            else if (pts === 2) pStat.fg2m += 1;
+            else if (pts === 3) pStat.fg3m += 1;
+          }
+        } else if (ev.type === 'FOUL') {
+          if (teamBucket.quarterFouls[ev.quarter] !== undefined) {
+            teamBucket.quarterFouls[ev.quarter] += 1;
+          }
+          if (ev.playerId && teamBucket.players[ev.playerId]) {
+            teamBucket.players[ev.playerId].pf += 1;
+          }
+        } else if (ev.type === 'EDIT') {
+          const ptsDelta = Number(ev.ptsDelta) || 0;
+          const foulDelta = Number(ev.foulDelta) || 0;
+
+          teamBucket.totalScore = Math.max(0, teamBucket.totalScore + ptsDelta);
+          if (teamBucket.quarterScores[ev.quarter] !== undefined) {
+            teamBucket.quarterScores[ev.quarter] = Math.max(0, teamBucket.quarterScores[ev.quarter] + ptsDelta);
+          }
+          if (teamBucket.quarterFouls[ev.quarter] !== undefined) {
+            teamBucket.quarterFouls[ev.quarter] = Math.max(0, teamBucket.quarterFouls[ev.quarter] + foulDelta);
+          }
+          if (ev.playerId && teamBucket.players[ev.playerId]) {
+            const pStat = teamBucket.players[ev.playerId];
+            pStat.pts = Math.max(0, pStat.pts + ptsDelta);
+            pStat.pf = Math.max(0, pStat.pf + foulDelta);
+          }
+        } else if (ev.type === 'TIMEOUT') {
+          teamBucket.timeoutsUsed = Math.min(MAX_TIMEOUTS, teamBucket.timeoutsUsed + 1);
+        }
+
+        annotatedEvents.push({
+          ...ev,
+          runningHome: stats.home.totalScore,
+          runningAway: stats.away.totalScore
+        });
+      });
+
+      return { stats, annotatedEvents };
+    }
+
+    function formatEventSummary(ev) {
+      const team = state.teams[ev.team];
+      const teamName = team ? team.name : ev.team.toUpperCase();
+      const player = team?.players.find((p) => p.id === ev.playerId);
+      const pLabel = player ? `#${player.number}` : '';
+
+      if (ev.type === 'SCORE') {
+        const shotLabel = ev.points === 1 ? 'FT (+1)' : ev.points === 2 ? '2PT (+2)' : '3PT (+3)';
+        return `${teamName} ${pLabel} ${shotLabel}`;
+      }
+      if (ev.type === 'FOUL') {
+        return `${teamName} ${pLabel} Foul (${ev.quarter})`;
+      }
+      if (ev.type === 'EDIT') {
+        const parts = [];
+        if (ev.ptsDelta) parts.push(`PTS ${ev.ptsDelta > 0 ? '+' + ev.ptsDelta : ev.ptsDelta}`);
+        if (ev.foulDelta) parts.push(`PF ${ev.foulDelta > 0 ? '+' + ev.foulDelta : ev.foulDelta}`);
+        return `Edit ${teamName} #${player ? player.number : '?'}: ${parts.join(', ') || 'Updated'}`;
+      }
+      if (ev.type === 'TIMEOUT') {
+        return `${teamName} Timeout (${ev.quarter})`;
+      }
+      return 'Play';
+    }
+
+    /**
+     * 3. GAMEPLAY RECORDING, QUARTERS, TIMEOUTS & UNDO
+     */
+    function recordScore(teamKey, playerId, points) {
+      const team = state.teams[teamKey];
+      const player = team?.players.find((p) => p.id === playerId);
+      if (!player) return;
+
+      state.events.push({
+        id: 'ev-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        type: 'SCORE',
+        team: teamKey,
+        playerId,
+        points,
+        quarter: state.currentQuarter,
+        timestamp: Date.now()
+      });
+
+      saveState();
+      renderAll();
+
+      const shotType = points === 1 ? 'Free Throw (+1)' : points === 2 ? '2-Pointer (+2)' : '3-Pointer (+3)';
+      showToast(`${team.name} #${player.number} • ${shotType}`, team.color);
+    }
+
+    function recordFoul(teamKey, playerId) {
+      const team = state.teams[teamKey];
+      const player = team?.players.find((p) => p.id === playerId);
+      if (!player) return;
+
+      state.events.push({
+        id: 'ev-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        type: 'FOUL',
+        team: teamKey,
+        playerId,
+        quarter: state.currentQuarter,
+        timestamp: Date.now()
+      });
+
+      saveState();
+      const { stats } = renderAll();
+      const pf = stats[teamKey].players[playerId]?.pf || 0;
+      const qFouls = stats[teamKey].quarterFouls[state.currentQuarter] || 0;
+
+      if (pf >= 5) {
+        showToast(`${team.name} #${player.number} FOULED OUT (5 PF)`, '#ef4444');
+      } else if (pf === 4) {
+        showToast(`${team.name} #${player.number} FOUL TROUBLE (4 PF)`, '#f59e0b');
+      } else if (pf === 3) {
+        showToast(`${team.name} #${player.number} • 3 FOULS`, '#c8a27c');
+      } else if (qFouls >= 5) {
+        const oppName = state.teams[teamKey === 'home' ? 'away' : 'home'].name;
+        showToast(`${team.name} Foul #${qFouls} • ${oppName} IN BONUS`, '#10b981');
+      } else {
+        showToast(`${team.name} #${player.number} Foul (${pf} PF • ${state.currentQuarter}: ${qFouls}/5)`, '#f59e0b');
+      }
+    }
+
+    function toggleTimeout(teamKey) {
+      const { stats } = computeDerivedStats();
+      const used = stats[teamKey].timeoutsUsed;
+      const team = state.teams[teamKey];
+
+      if (used < MAX_TIMEOUTS) {
+        state.events.push({
+          id: 'ev-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          type: 'TIMEOUT',
+          team: teamKey,
+          quarter: state.currentQuarter,
+          timestamp: Date.now()
+        });
+        saveState();
+        renderAll();
+        const remaining = MAX_TIMEOUTS - (used + 1);
+        showToast(`${team.name} Timeout used (${remaining} left)`, team.color);
+      } else {
+        // Restore all timeouts for this team when tapping at 0 remaining
+        state.events = state.events.filter((ev) => !(ev.type === 'TIMEOUT' && ev.team === teamKey));
+        saveState();
+        renderAll();
+        showToast(`${team.name} Timeouts restored (${MAX_TIMEOUTS}/${MAX_TIMEOUTS})`, '#38bdf8');
+      }
+    }
+
+    function setQuarter(q) {
+      if (!QUARTERS.includes(q)) return;
+      state.currentQuarter = q;
+      saveState();
+      renderAll();
+      showToast(`Switched to ${q} • Team fouls reset for period`, '#f59e0b');
+    }
+
+    function undoLastEvent() {
+      if (state.events.length === 0) return;
+      const removed = state.events.pop();
+      saveState();
+      renderAll();
+      showToast(`Undid: ${formatEventSummary(removed)}`, '#94a3b8');
+    }
+
+    function deleteEventById(eventId) {
+      const idx = state.events.findIndex((ev) => ev.id === eventId);
+      if (idx === -1) return;
+      const [removed] = state.events.splice(idx, 1);
+      saveState();
+      renderAll();
+      showToast(`Deleted: ${formatEventSummary(removed)}`, '#f87171');
+    }
+
+    /**
+     * 3B. PER-PLAYER QUICK EDIT MODAL LOGIC
+     */
+    function openEditPlayerModal(teamKey, playerId) {
+      const team = state.teams[teamKey];
+      const player = team?.players.find((p) => p.id === playerId);
+      if (!player) return;
+
+      const { stats } = computeDerivedStats();
+      const pStats = stats[teamKey].players[playerId] || { pts: 0, pf: 0 };
+
+      editPlayerState = {
+        teamKey,
+        playerId,
+        origPts: pStats.pts,
+        origFouls: pStats.pf,
+        newPts: pStats.pts,
+        newFouls: pStats.pf
+      };
+
+      document.getElementById('edit-player-modal-title').textContent = `Edit ${team.name} #${player.number}`;
+      document.getElementById('edit-player-modal-subtitle').textContent = `${team.name} • Current Quarter: ${state.currentQuarter}`;
+      document.getElementById('edit-player-number').value = player.number;
+      document.getElementById('edit-player-name').value = player.name || '';
+      document.getElementById('edit-player-pts').value = pStats.pts;
+
+      // Reset inline remove confirmation UI
+      document.getElementById('edit-remove-player-btn').classList.remove('hidden');
+      document.getElementById('edit-remove-confirm-box').classList.add('hidden');
+
+      updateEditPlayerModalUI();
+      openModal('edit-player-modal');
+    }
+
+    function adjustEditPoints(delta) {
+      const next = Math.max(0, (Number(editPlayerState.newPts) || 0) + delta);
+      editPlayerState.newPts = next;
+      document.getElementById('edit-player-pts').value = next;
+      updateEditPlayerModalUI();
+    }
+
+    function onEditPointsInput() {
+      const raw = parseInt(document.getElementById('edit-player-pts').value, 10);
+      editPlayerState.newPts = isNaN(raw) || raw < 0 ? 0 : raw;
+      updateEditPlayerModalUI();
+    }
+
+    function adjustEditFouls(delta) {
+      const next = Math.min(5, Math.max(0, editPlayerState.newFouls + delta));
+      editPlayerState.newFouls = next;
+      updateEditPlayerModalUI();
+    }
+
+    function setEditFouls(val) {
+      editPlayerState.newFouls = Math.min(5, Math.max(0, val));
+      updateEditPlayerModalUI();
+    }
+
+    function updateEditPlayerModalUI() {
+      const ptsDelta = editPlayerState.newPts - editPlayerState.origPts;
+      const ptsBadge = document.getElementById('edit-pts-delta-badge');
+      if (ptsDelta === 0) {
+        ptsBadge.textContent = 'No change';
+        ptsBadge.className = 'text-[11px] font-mono font-bold text-slate-500';
+      } else if (ptsDelta > 0) {
+        ptsBadge.textContent = `+${ptsDelta} PTS`;
+        ptsBadge.className = 'text-[11px] font-mono font-extrabold text-emerald-400';
+      } else {
+        ptsBadge.textContent = `${ptsDelta} PTS`;
+        ptsBadge.className = 'text-[11px] font-mono font-extrabold text-rose-400';
+      }
+
+      const f = editPlayerState.newFouls;
+      document.getElementById('edit-player-fouls-display').textContent = f;
+
+      const statusLabel = document.getElementById('edit-foul-status-label');
+      if (f >= 5) {
+        statusLabel.textContent = '5 PF • FOULED OUT';
+        statusLabel.className = 'text-[11px] font-mono font-extrabold text-rose-400';
+      } else if (f === 4) {
+        statusLabel.textContent = '4 PF • FOUL TROUBLE';
+        statusLabel.className = 'text-[11px] font-mono font-extrabold text-amber-400';
+      } else if (f === 3) {
+        statusLabel.textContent = '3 PF • 3 FOULS';
+        statusLabel.className = 'text-[11px] font-mono font-extrabold text-[#e6ccb2]';
+      } else {
+        statusLabel.textContent = `${f} PF`;
+        statusLabel.className = 'text-[11px] font-mono font-bold text-slate-400';
+      }
+
+      document.querySelectorAll('.edit-pf-pill').forEach((btn) => {
+        const pillVal = Number(btn.getAttribute('data-pf'));
+        if (pillVal === f) {
+          if (f >= 5) {
+            btn.className = 'edit-pf-pill btn-tactile py-2 rounded-lg font-mono font-black text-xs border bg-rose-500 border-rose-400 text-white shadow';
+          } else if (f === 4) {
+            btn.className = 'edit-pf-pill btn-tactile py-2 rounded-lg font-mono font-black text-xs border bg-amber-500 border-amber-400 text-slate-950 shadow';
+          } else if (f === 3) {
+            btn.className = 'edit-pf-pill btn-tactile py-2 rounded-lg font-mono font-black text-xs border bg-[#c8a27c] border-[#e6ccb2] text-[#1c120a] shadow';
+          } else {
+            btn.className = 'edit-pf-pill btn-tactile py-2 rounded-lg font-mono font-black text-xs border bg-sky-500 border-sky-400 text-slate-950 shadow';
+          }
+        } else {
+          btn.className = 'edit-pf-pill btn-tactile py-2 rounded-lg font-mono font-bold text-xs border bg-slate-900 border-slate-700 text-slate-300 hover:bg-slate-800';
+        }
+      });
+    }
+
+    function promptRemovePlayer() {
+      document.getElementById('edit-remove-player-btn').classList.add('hidden');
+      document.getElementById('edit-remove-confirm-box').classList.remove('hidden');
+    }
+
+    function cancelRemovePlayerPrompt() {
+      document.getElementById('edit-remove-confirm-box').classList.add('hidden');
+      document.getElementById('edit-remove-player-btn').classList.remove('hidden');
+    }
+
+    function confirmRemoveEditedPlayer() {
+      const { teamKey, playerId } = editPlayerState;
+      const team = state.teams[teamKey];
+      const player = team?.players.find((p) => p.id === playerId);
+      if (!player) return;
+
+      // Remove player from roster and clean up their events so team totals stay accurate
+      team.players = team.players.filter((p) => p.id !== playerId);
+      state.events = state.events.filter((ev) => ev.playerId !== playerId);
+
+      saveState();
+      renderAll();
+      closeModal('edit-player-modal');
+      showToast(`Removed #${player.number} from ${team.name}`, '#f87171');
+    }
+
+    function saveEditedPlayer() {
+      const { teamKey, playerId, origPts, origFouls, newPts, newFouls } = editPlayerState;
+      const team = state.teams[teamKey];
+      const player = team?.players.find((p) => p.id === playerId);
+      if (!player) return;
+
+      const rawNum = (document.getElementById('edit-player-number').value || '').trim().replace(/[^0-9]/g, '');
+      const rawName = (document.getElementById('edit-player-name').value || '').trim();
+
+      if (!rawNum) {
+        document.getElementById('edit-player-number').focus();
+        showToast('Jersey # cannot be empty', '#f87171');
+        return;
+      }
+
+      const duplicate = team.players.some((p) => p.id !== playerId && p.number === rawNum);
+      if (duplicate) {
+        showToast(`#${rawNum} is already assigned to another player`, '#f59e0b');
+        document.getElementById('edit-player-number').select();
+        return;
+      }
+
+      const infoChanged = player.number !== rawNum || (player.name || '') !== rawName;
+      player.number = rawNum;
+      player.name = rawName;
+      sortRoster(teamKey);
+
+      const ptsDelta = newPts - origPts;
+      const foulDelta = newFouls - origFouls;
+
+      if (ptsDelta !== 0 || foulDelta !== 0) {
+        state.events.push({
+          id: 'ev-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          type: 'EDIT',
+          team: teamKey,
+          playerId,
+          quarter: state.currentQuarter,
+          ptsDelta,
+          foulDelta,
+          timestamp: Date.now()
+        });
+      }
+
+      saveState();
+      renderAll();
+      closeModal('edit-player-modal');
+
+      if (ptsDelta !== 0 || foulDelta !== 0) {
+        const changes = [];
+        if (ptsDelta !== 0) changes.push(`PTS ${ptsDelta > 0 ? '+' + ptsDelta : ptsDelta}`);
+        if (foulDelta !== 0) changes.push(`PF ${foulDelta > 0 ? '+' + foulDelta : foulDelta}`);
+        showToast(`Updated #${player.number}: ${changes.join(', ')}`, team.color);
+      } else if (infoChanged) {
+        showToast(`Updated player #${player.number}`, team.color);
+      }
+    }
+
+    /**
+     * 4. ROSTER MANAGEMENT (QUICK-ADD, BULK IMPORT, SORTING)
+     */
+    function sortRoster(teamKey) {
+      state.teams[teamKey].players.sort((a, b) => {
+        const numA = parseInt(a.number, 10);
+        const numB = parseInt(b.number, 10);
+        if (numA !== numB) return numA - numB;
+        return a.number.localeCompare(b.number);
+      });
+    }
+
+    function handleQuickAdd(event, teamKey) {
+      event.preventDefault();
+      const numInput = document.getElementById(`quick-num-${teamKey}`);
+      const nameInput = document.getElementById(`quick-name-${teamKey}`);
+      const numVal = (numInput.value || '').trim().replace(/[^0-9]/g, '');
+      const nameVal = (nameInput.value || '').trim();
+
+      if (!numVal) {
+        numInput.focus();
+        showToast('Enter a jersey # first', '#f59e0b');
+        return;
+      }
+
+      const team = state.teams[teamKey];
+      const existing = team.players.find((p) => p.number === numVal);
+      if (existing) {
+        if (nameVal) {
+          existing.name = nameVal;
+          saveState();
+          renderAll();
+          showToast(`Updated #${numVal} to ${nameVal}`, team.color);
+        } else {
+          showToast(`#${numVal} is already on ${team.name}`, '#f59e0b');
+        }
+        numInput.value = '';
+        nameInput.value = '';
+        return;
+      }
+
+      team.players.push({
+        id: `${teamKey[0]}-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+        number: numVal,
+        name: nameVal
+      });
+      sortRoster(teamKey);
+
+      numInput.value = '';
+      nameInput.value = '';
+      saveState();
+      renderAll();
+      showToast(`Added #${numVal}${nameVal ? ' ' + nameVal : ''} to ${team.name}`, team.color);
+    }
+
+    function openBulkImport(teamKey) {
+      bulkImportTeamKey = teamKey;
+      const team = state.teams[teamKey];
+      document.getElementById('bulk-import-title').textContent = `Bulk Import • ${team.name}`;
+      document.getElementById('bulk-import-textarea').value = '';
+      openModal('bulk-import-modal');
+    }
+
+    function processBulkImport() {
+      const raw = document.getElementById('bulk-import-textarea').value || '';
+      const tokens = raw
+        .split(/[\n,;]+/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+
+      if (tokens.length === 0) {
+        closeModal('bulk-import-modal');
+        return;
+      }
+
+      const team = state.teams[bulkImportTeamKey];
+      let addedCount = 0;
+
+      tokens.forEach((token) => {
+        const match = token.match(/^#?(\d{1,2})\s*(.*)$/);
+        if (!match) return;
+        const num = match[1];
+        const name = (match[2] || '').trim();
+        const existing = team.players.find((p) => p.number === num);
+        if (existing) {
+          if (name && !existing.name) existing.name = name;
+        } else {
+          team.players.push({
+            id: `${bulkImportTeamKey[0]}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            number: num,
+            name
+          });
+          addedCount += 1;
+        }
+      });
+
+      sortRoster(bulkImportTeamKey);
+      saveState();
+      renderAll();
+      closeModal('bulk-import-modal');
+      showToast(`Imported ${addedCount} ${addedCount === 1 ? 'player' : 'players'} to ${team.name}`, team.color);
+    }
+
+    /**
+     * 5. TEAM SETTINGS & GAME RESET
+     */
+    function openTeamSettings(teamKey) {
+      editingTeamKey = teamKey;
+      const team = state.teams[teamKey];
+      selectedSwatchColor = team.color;
+
+      document.getElementById('team-settings-title').textContent = `Edit ${teamKey === 'home' ? 'Home' : 'Away'} Team`;
+      document.getElementById('edit-team-name-input').value = team.name;
+      renderColorSwatches();
+      openModal('team-settings-modal');
+    }
+
+    function renderColorSwatches() {
+      const grid = document.getElementById('color-swatch-grid');
+      grid.innerHTML = ACCENT_COLORS.map((c) => {
+        const isSelected = c.hex.toLowerCase() === selectedSwatchColor.toLowerCase();
+        return `
+          <button type="button" onclick="selectTeamSwatch('${c.hex}')"
+            class="btn-tactile h-9 rounded-xl border-2 flex items-center justify-center ${isSelected ? 'border-white scale-105 shadow-lg' : 'border-transparent opacity-80 hover:opacity-100'}"
+            style="background-color: ${c.hex};" title="${c.name}">
+            ${isSelected ? '<span class="text-white font-black text-xs drop-shadow">✓</span>' : ''}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectTeamSwatch(hex) {
+      selectedSwatchColor = hex;
+      renderColorSwatches();
+    }
+
+    function saveTeamSettings() {
+      const rawName = (document.getElementById('edit-team-name-input').value || '').trim();
+      const team = state.teams[editingTeamKey];
+      team.name = rawName ? rawName.toUpperCase() : (editingTeamKey === 'home' ? 'HOME' : 'AWAY');
+      team.color = selectedSwatchColor;
+
+      saveState();
+      renderAll();
+      closeModal('team-settings-modal');
+      showToast(`Updated ${team.name}`, team.color);
+    }
+
+    function resetGame(keepRosters) {
+      if (keepRosters) {
+        state.events = [];
+        state.currentQuarter = 'Q1';
+      } else {
+        const activeView = state.ui.activeView;
+        state = createDefaultState();
+        state.ui.activeView = activeView;
+      }
+      saveState();
+      renderAll();
+      closeModal('reset-modal');
+      showToast(keepRosters ? 'Stats cleared • Rosters kept' : 'Fresh game started', '#f59e0b');
+    }
+
+    /**
+     * 6. NAVIGATION, SPLIT VIEW, MODALS & TOASTS
+     */
+    function setActiveTeam(teamKey) {
+      state.ui.activeTeam = teamKey;
+      saveState();
+      renderAll();
+    }
+
+    function toggleSplitView() {
+      state.ui.splitView = !state.ui.splitView;
+      saveState();
+      renderAll();
+    }
+
+    function switchMainView(view) {
+      state.ui.activeView = view;
+      saveState();
+      renderMainView();
+    }
+
+    function openModal(modalId) {
+      const el = document.getElementById(modalId);
+      if (el) el.classList.remove('hidden');
+    }
+
+    function closeModal(modalId) {
+      const el = document.getElementById(modalId);
+      if (el) el.classList.add('hidden');
+    }
+
+    function showToast(message, accentColor = '#f59e0b') {
+      const box = document.getElementById('toast-box');
+      const msgEl = document.getElementById('toast-msg');
+      const dotEl = document.getElementById('toast-dot');
+      if (!box || !msgEl || !dotEl) return;
+
+      msgEl.textContent = message;
+      dotEl.style.backgroundColor = accentColor;
+      box.classList.remove('hidden');
+
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        box.classList.add('hidden');
+      }, 2400);
+    }
+
+    function hexToRgba(hex, alpha) {
+      const clean = (hex || '#3b82f6').replace('#', '');
+      const full = clean.length === 3 ? clean.split('').map((c) => c + c).join('') : clean;
+      const num = parseInt(full, 16);
+      if (isNaN(num)) return `rgba(59, 130, 246, ${alpha})`;
+      const r = (num >> 16) & 255;
+      const g = (num >> 8) & 255;
+      const b = num & 255;
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    /**
+     * 7. RENDERING PIPELINE
+     */
+    function renderAll() {
+      const { stats, annotatedEvents } = computeDerivedStats();
+      renderScoreboard(stats);
+      renderRosters(stats);
+      renderPlayByPlay(annotatedEvents);
+      renderBoxScore(stats);
+      renderMainView();
+      return { stats, annotatedEvents };
+    }
+
+    function renderScoreboard(stats) {
+      const home = state.teams.home;
+      const away = state.teams.away;
+      const hs = stats.home;
+      const as = stats.away;
+      const q = state.currentQuarter;
+
+      // Team Names & Accent Styling
+      document.getElementById('home-team-name-display').textContent = home.name;
+      document.getElementById('away-team-name-display').textContent = away.name;
+
+      const homeCard = document.getElementById('home-header-card');
+      homeCard.style.borderLeftColor = home.color;
+      homeCard.style.background = `linear-gradient(135deg, ${hexToRgba(home.color, 0.16)}, rgba(15,23,42,0.65))`;
+
+      const awayCard = document.getElementById('away-header-card');
+      awayCard.style.borderRightColor = away.color;
+      awayCard.style.background = `linear-gradient(225deg, ${hexToRgba(away.color, 0.16)}, rgba(15,23,42,0.65))`;
+
+      // Totals & Quarter Team Fouls
+      document.getElementById('home-total-score').textContent = hs.totalScore;
+      document.getElementById('away-total-score').textContent = as.totalScore;
+
+      const homeQFouls = hs.quarterFouls[q] || 0;
+      const awayQFouls = as.quarterFouls[q] || 0;
+      document.getElementById('home-team-fouls').textContent = homeQFouls;
+      document.getElementById('away-team-fouls').textContent = awayQFouls;
+
+      document.querySelectorAll('.current-q-label').forEach((el) => {
+        el.textContent = q;
+      });
+
+      // NFHS 5-Foul Quarterly Bonus Badges (Opponent >= 5 fouls puts this team in Bonus)
+      const homeBonusBadge = document.getElementById('home-bonus-badge');
+      const awayBonusBadge = document.getElementById('away-bonus-badge');
+      if (awayQFouls >= 5) homeBonusBadge.classList.remove('hidden');
+      else homeBonusBadge.classList.add('hidden');
+
+      if (homeQFouls >= 5) awayBonusBadge.classList.remove('hidden');
+      else awayBonusBadge.classList.add('hidden');
+
+      // Timeouts Dots
+      ['home', 'away'].forEach((teamKey) => {
+        const container = document.getElementById(`${teamKey}-timeouts-dots`);
+        const remaining = MAX_TIMEOUTS - stats[teamKey].timeoutsUsed;
+        const color = state.teams[teamKey].color;
+        let dotsHtml = '';
+        for (let i = 0; i < MAX_TIMEOUTS; i++) {
+          const active = i < remaining;
+          dotsHtml += `<span class="w-2 h-2 rounded-full transition-all" style="background-color: ${active ? color : '#1e293b'}; border: 1px solid ${active ? color : '#334155'};"></span>`;
+        }
+        container.innerHTML = dotsHtml;
+      });
+
+      // Quarter Selector Pills
+      document.querySelectorAll('.q-btn').forEach((btn) => {
+        const btnQ = btn.getAttribute('data-q');
+        if (btnQ === q) {
+          btn.className = 'q-btn btn-tactile py-1.5 rounded-lg text-[11px] font-black text-center transition-colors bg-amber-500 text-slate-950 shadow';
+        } else {
+          btn.className = 'q-btn btn-tactile py-1.5 rounded-lg text-[11px] font-extrabold text-center transition-colors text-slate-400 hover:text-white';
+        }
+      });
+
+      // Mini Line Score Table
+      QUARTERS.forEach((p) => {
+        document.getElementById(`mini-h-${p}`).textContent = hs.quarterScores[p];
+        document.getElementById(`mini-a-${p}`).textContent = as.quarterScores[p];
+      });
+
+      const showOT = q === 'OT' || hs.quarterScores.OT > 0 || as.quarterScores.OT > 0;
+      ['mini-ot-th', 'mini-h-OT', 'mini-a-OT'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (showOT) el.classList.remove('hidden');
+        else el.classList.add('hidden');
+      });
+
+      // Undo Button State
+      const undoBtn = document.getElementById('undo-btn');
+      undoBtn.disabled = state.events.length === 0;
+    }
+
+    function renderRosters(stats) {
+      const home = state.teams.home;
+      const away = state.teams.away;
+
+      // Update Team Switcher Tabs
+      document.getElementById('tab-home-name').textContent = home.name;
+      document.getElementById('tab-home-score').textContent = stats.home.totalScore;
+      document.getElementById('tab-home-dot').style.backgroundColor = home.color;
+
+      document.getElementById('tab-away-name').textContent = away.name;
+      document.getElementById('tab-away-score').textContent = stats.away.totalScore;
+      document.getElementById('tab-away-dot').style.backgroundColor = away.color;
+
+      document.getElementById('panel-home-title').textContent = `${home.name} ROSTER`;
+      document.getElementById('panel-home-dot').style.backgroundColor = home.color;
+      document.getElementById('panel-away-title').textContent = `${away.name} ROSTER`;
+      document.getElementById('panel-away-dot').style.backgroundColor = away.color;
+
+      const tabHome = document.getElementById('tab-home');
+      const tabAway = document.getElementById('tab-away');
+      if (state.ui.activeTeam === 'home') {
+        tabHome.className = 'btn-tactile py-2.5 px-3 rounded-lg font-extrabold text-sm flex items-center justify-between transition-all bg-slate-800 text-white shadow';
+        tabAway.className = 'btn-tactile py-2.5 px-3 rounded-lg font-extrabold text-sm flex items-center justify-between transition-all text-slate-400 hover:text-white';
+      } else {
+        tabAway.className = 'btn-tactile py-2.5 px-3 rounded-lg font-extrabold text-sm flex items-center justify-between transition-all bg-slate-800 text-white shadow';
+        tabHome.className = 'btn-tactile py-2.5 px-3 rounded-lg font-extrabold text-sm flex items-center justify-between transition-all text-slate-400 hover:text-white';
+      }
+
+      // Handle Split View vs Single Team Tab Layout
+      const rostersGrid = document.getElementById('rosters-grid');
+      const panelHome = document.getElementById('panel-home');
+      const panelAway = document.getElementById('panel-away');
+      const mobileTabs = document.getElementById('mobile-team-tabs');
+      const splitBtn = document.getElementById('split-view-btn');
+
+      if (state.ui.splitView) {
+        rostersGrid.className = 'grid grid-cols-1 md:grid-cols-2 gap-4';
+        panelHome.classList.remove('hidden');
+        panelAway.classList.remove('hidden');
+        mobileTabs.classList.add('opacity-50', 'pointer-events-none');
+        splitBtn.classList.add('border-amber-500/60', 'bg-amber-500/10', 'text-amber-300');
+      } else {
+        rostersGrid.className = 'grid grid-cols-1 gap-4';
+        mobileTabs.classList.remove('opacity-50', 'pointer-events-none');
+        splitBtn.classList.remove('border-amber-500/60', 'bg-amber-500/10', 'text-amber-300');
+        if (state.ui.activeTeam === 'home') {
+          panelHome.classList.remove('hidden');
+          panelAway.classList.add('hidden');
+        } else {
+          panelAway.classList.remove('hidden');
+          panelHome.classList.add('hidden');
+        }
+      }
+
+      // Render Each Team's Player Cards
+      ['home', 'away'].forEach((teamKey) => {
+        const team = state.teams[teamKey];
+        const listEl = document.getElementById(`roster-list-${teamKey}`);
+
+        if (team.players.length === 0) {
+          listEl.innerHTML = `
+            <div class="bg-slate-900/60 border border-dashed border-slate-800 rounded-2xl p-6 text-center">
+              <p class="text-sm font-bold text-slate-300">No players on ${escapeHtml(team.name)} yet</p>
+              <p class="text-xs text-slate-500 mt-1">Add a jersey # above or tap Bulk Import to paste a lineup.</p>
+            </div>
+          `;
+          return;
+        }
+
+        listEl.innerHTML = team.players.map((p) => {
+          const pStats = stats[teamKey].players[p.id] || { pts: 0, pf: 0 };
+          const pf = pStats.pf;
+          const isThreeFouls = pf === 3;
+          const isFoulTrouble = pf === 4;
+          const isFouledOut = pf >= 5;
+
+          // Card Container Styling by Foul Threshold
+          let cardClasses = 'bg-slate-900/95 border-slate-800';
+          if (isFouledOut) {
+            cardClasses = 'bg-[#5c1d24] border-red-500 shadow-lg shadow-red-950/40';
+          } else if (isFoulTrouble) {
+            cardClasses = 'bg-[#633818] border-[#e08a2e] shadow-lg shadow-amber-950/30';
+          } else if (isThreeFouls) {
+            cardClasses = 'bg-[#4a3728] border-[#9c7a5b] shadow-md';
+          }
+
+          // Foul Status Badge
+          let foulBadgeHtml = '';
+          if (isFouledOut) {
+            foulBadgeHtml = `<span class="px-1.5 py-0.5 rounded bg-red-500 text-white font-black text-[10px] tracking-wider uppercase">FOULED OUT</span>`;
+          } else if (isFoulTrouble) {
+            foulBadgeHtml = `<span class="px-1.5 py-0.5 rounded bg-amber-500 text-slate-950 font-black text-[10px] tracking-wider uppercase">FOUL TROUBLE</span>`;
+          } else if (isThreeFouls) {
+            foulBadgeHtml = `<span class="px-1.5 py-0.5 rounded bg-[#c8a27c] text-[#1c120a] font-black text-[10px] tracking-wider uppercase">3 FOULS</span>`;
+          }
+
+          // 5 Personal Foul Pips
+          let pipsHtml = '';
+          for (let i = 1; i <= 5; i++) {
+            let pipColor = 'bg-slate-800 border-slate-700';
+            if (i <= pf) {
+              if (pf >= 5) pipColor = 'bg-red-500 border-red-400';
+              else if (pf === 4) pipColor = 'bg-amber-400 border-amber-300';
+              else if (pf === 3) pipColor = 'bg-[#d4a373] border-[#e6ccb2]';
+              else pipColor = 'bg-amber-400 border-amber-300';
+            }
+            pipsHtml += `<span class="w-2.5 h-2.5 rounded-full border ${pipColor}"></span>`;
+          }
+
+          return `
+            <div class="rounded-2xl border p-2.5 transition-colors ${cardClasses}">
+              <!-- Top Row: Jersey #, Player Name, Foul Pips, Points & Edit Button -->
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <div class="w-11 h-11 rounded-xl flex items-center justify-center font-mono font-black text-lg text-white shrink-0 shadow-inner border border-white/10"
+                    style="background-color: ${hexToRgba(team.color, 0.25)}; border-left: 3px solid ${team.color};">
+                    #${escapeHtml(p.number)}
+                  </div>
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="font-extrabold text-sm sm:text-base text-white truncate">${p.name ? escapeHtml(p.name) : `Player #${escapeHtml(p.number)}`}</span>
+                      ${foulBadgeHtml}
+                    </div>
+                    <div class="flex items-center gap-1.5 mt-1">
+                      <div class="flex items-center gap-1">${pipsHtml}</div>
+                      <span class="font-mono text-[11px] font-bold text-slate-300 ml-1">${pf} PF</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="flex items-center gap-2 shrink-0">
+                  <div class="text-right bg-slate-950/80 border border-slate-800 px-2.5 py-1 rounded-xl">
+                    <div class="font-mono font-black text-xl text-white tabular-nums leading-none">${pStats.pts}</div>
+                    <div class="text-[9px] font-extrabold uppercase tracking-wider text-slate-400 mt-0.5">PTS</div>
+                  </div>
+                  <button onclick="openEditPlayerModal('${teamKey}', '${p.id}')"
+                    class="btn-tactile px-2.5 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700/80 text-slate-300 hover:text-white flex items-center gap-1 text-xs font-bold"
+                    title="Edit player points, fouls, or jersey">
+                    <svg class="w-3.5 h-3.5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
+                    </svg>
+                    <span>Edit</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Bottom Row: Large Thumb-Friendly One-Tap Action Buttons -->
+              <div class="grid grid-cols-4 gap-1.5">
+                <button onclick="recordScore('${teamKey}', '${p.id}', 1)"
+                  class="btn-tactile py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:bg-emerald-600 text-emerald-300 font-mono font-black text-sm border border-slate-700/80 flex flex-col items-center justify-center leading-tight">
+                  <span>+1</span>
+                  <span class="text-[9px] font-sans font-bold text-slate-400 uppercase">FT</span>
+                </button>
+
+                <button onclick="recordScore('${teamKey}', '${p.id}', 2)"
+                  class="btn-tactile py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:bg-sky-600 text-sky-300 font-mono font-black text-sm border border-slate-700/80 flex flex-col items-center justify-center leading-tight">
+                  <span>+2</span>
+                  <span class="text-[9px] font-sans font-bold text-slate-400 uppercase">2PT</span>
+                </button>
+
+                <button onclick="recordScore('${teamKey}', '${p.id}', 3)"
+                  class="btn-tactile py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:bg-indigo-600 text-indigo-300 font-mono font-black text-sm border border-slate-700/80 flex flex-col items-center justify-center leading-tight">
+                  <span>+3</span>
+                  <span class="text-[9px] font-sans font-bold text-slate-400 uppercase">3PT</span>
+                </button>
+
+                <button onclick="recordFoul('${teamKey}', '${p.id}')"
+                  class="btn-tactile py-2.5 rounded-xl ${isFouledOut ? 'bg-rose-950/60 border-rose-500/50 text-rose-400' : 'bg-amber-500/15 hover:bg-amber-500/25 border-amber-500/40 text-amber-300'} border font-extrabold text-xs uppercase tracking-wider flex flex-col items-center justify-center leading-tight">
+                  <span>FOUL</span>
+                  <span class="text-[9px] font-mono font-bold opacity-80">${pf}/5</span>
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      });
+    }
+
+    function renderPlayByPlay(annotatedEvents) {
+      const listEl = document.getElementById('play-by-play-list');
+      const countBadge = document.getElementById('log-count-badge');
+      const navPill = document.getElementById('nav-log-pill');
+
+      const total = annotatedEvents.length;
+      countBadge.textContent = `${total} ${total === 1 ? 'play' : 'plays'}`;
+
+      if (total > 0) {
+        navPill.textContent = total;
+        navPill.classList.remove('hidden');
+      } else {
+        navPill.classList.add('hidden');
+      }
+
+      if (total === 0) {
+        listEl.innerHTML = `
+          <div class="bg-slate-900/60 border border-dashed border-slate-800 rounded-2xl p-8 text-center">
+            <p class="text-sm font-bold text-slate-300">No plays recorded yet</p>
+            <p class="text-xs text-slate-500 mt-1">Tap +1, +2, +3, or FOUL on any player to start logging.</p>
+          </div>
+        `;
+        return;
+      }
+
+      // Show newest plays at the top
+      const reversed = [...annotatedEvents].reverse();
+      listEl.innerHTML = reversed.map((ev) => {
+        const team = state.teams[ev.team];
+        const player = team?.players.find((p) => p.id === ev.playerId);
+        const pLabel = player ? `#${player.number}${player.name ? ' ' + escapeHtml(player.name) : ''}` : '';
+
+        let actionBadge = '';
+        if (ev.type === 'SCORE') {
+          const shotType = ev.points === 1 ? 'FT' : ev.points === 2 ? '2PT' : '3PT';
+          actionBadge = `<span class="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-mono font-extrabold text-xs">+${ev.points} ${shotType}</span>`;
+        } else if (ev.type === 'FOUL') {
+          actionBadge = `<span class="px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/30 font-extrabold text-xs">FOUL</span>`;
+        } else if (ev.type === 'EDIT') {
+          const parts = [];
+          if (ev.ptsDelta) parts.push(`PTS ${ev.ptsDelta > 0 ? '+' + ev.ptsDelta : ev.ptsDelta}`);
+          if (ev.foulDelta) parts.push(`PF ${ev.foulDelta > 0 ? '+' + ev.foulDelta : ev.foulDelta}`);
+          actionBadge = `<span class="px-2 py-0.5 rounded-md bg-purple-500/20 text-purple-300 border border-purple-500/30 font-mono font-extrabold text-xs">EDIT (${parts.join(', ')})</span>`;
+        } else if (ev.type === 'TIMEOUT') {
+          actionBadge = `<span class="px-2 py-0.5 rounded-md bg-sky-500/20 text-sky-300 border border-sky-500/30 font-extrabold text-xs">TIMEOUT</span>`;
+        }
+
+        return `
+          <div class="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2.5 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="font-mono text-[11px] font-extrabold px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 shrink-0">${ev.quarter}</span>
+              <span class="w-2 h-2 rounded-full shrink-0" style="background-color: ${team?.color || '#fff'};"></span>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-xs font-extrabold text-white">${escapeHtml(team?.name || '')}</span>
+                  <span class="text-xs font-bold text-slate-300 truncate">${pLabel}</span>
+                  ${actionBadge}
+                </div>
+                <div class="text-[11px] font-mono text-slate-400 mt-0.5">
+                  Score: <span class="text-slate-200 font-bold">${ev.runningHome} – ${ev.runningAway}</span>
+                </div>
+              </div>
+            </div>
+
+            <button onclick="deleteEventById('${ev.id}')" class="btn-tactile p-2 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 shrink-0" title="Delete play">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+              </svg>
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderBoxScore(stats) {
+      // Quarter-by-quarter summary rows
+      const qTbody = document.getElementById('boxscore-quarter-tbody');
+      qTbody.innerHTML = ['home', 'away'].map((teamKey) => {
+        const t = state.teams[teamKey];
+        const s = stats[teamKey];
+        return `
+          <tr>
+            <td class="text-left py-2.5 px-3.5 font-sans font-extrabold text-white flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full" style="background-color:${t.color};"></span>
+              <span>${escapeHtml(t.name)}</span>
+            </td>
+            <td class="py-2.5 px-2 text-slate-300">${s.quarterScores.Q1}</td>
+            <td class="py-2.5 px-2 text-slate-300">${s.quarterScores.Q2}</td>
+            <td class="py-2.5 px-2 text-slate-300">${s.quarterScores.Q3}</td>
+            <td class="py-2.5 px-2 text-slate-300">${s.quarterScores.Q4}</td>
+            <td class="py-2.5 px-2 text-slate-300">${s.quarterScores.OT}</td>
+            <td class="py-2.5 px-3.5 text-amber-400 font-black">${s.totalScore}</td>
+          </tr>
+        `;
+      }).join('');
+
+      // Team Player Tables
+      ['home', 'away'].forEach((teamKey) => {
+        const t = state.teams[teamKey];
+        const s = stats[teamKey];
+
+        document.getElementById(`bs-${teamKey}-dot`).style.backgroundColor = t.color;
+        document.getElementById(`bs-${teamKey}-title`).textContent = `${t.name} BOX SCORE`;
+        document.getElementById(`bs-${teamKey}-total-badge`).textContent = `${s.totalScore} PTS`;
+
+        const tbody = document.getElementById(`bs-${teamKey}-tbody`);
+        if (t.players.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="6" class="py-4 text-center text-slate-500 font-sans">No players added</td></tr>`;
+          return;
+        }
+
+        let totPts = 0, tot2 = 0, tot3 = 0, totFt = 0, totPf = 0;
+
+        const rowsHtml = t.players.map((p) => {
+          const ps = s.players[p.id] || { pts: 0, fg2m: 0, fg3m: 0, ftm: 0, pf: 0 };
+          totPts += ps.pts;
+          tot2 += ps.fg2m;
+          tot3 += ps.fg3m;
+          totFt += ps.ftm;
+          totPf += ps.pf;
+
+          const pfClass = ps.pf >= 5 ? 'text-rose-400 font-black' : ps.pf === 4 ? 'text-amber-400 font-bold' : ps.pf === 3 ? 'text-[#e6ccb2] font-bold' : 'text-slate-300';
+
+          return `
+            <tr>
+              <td class="text-left py-2 px-3 font-sans">
+                <span class="font-mono font-extrabold text-slate-300 mr-1.5">#${p.number}</span>
+                <span class="text-slate-200 font-medium">${escapeHtml(p.name || '—')}</span>
+              </td>
+              <td class="py-2 px-2 font-black text-white">${ps.pts}</td>
+              <td class="py-2 px-2 text-slate-400">${ps.fg2m}</td>
+              <td class="py-2 px-2 text-slate-400">${ps.fg3m}</td>
+              <td class="py-2 px-2 text-slate-400">${ps.ftm}</td>
+              <td class="py-2 px-3 ${pfClass}">${ps.pf}</td>
+            </tr>
+          `;
+        }).join('');
+
+        const totalRow = `
+          <tr class="bg-slate-950/70 font-extrabold text-slate-200 border-t border-slate-700">
+            <td class="text-left py-2 px-3 font-sans text-xs uppercase tracking-wider text-slate-400">TOTALS</td>
+            <td class="py-2 px-2 text-amber-400">${totPts}</td>
+            <td class="py-2 px-2">${tot2}</td>
+            <td class="py-2 px-2">${tot3}</td>
+            <td class="py-2 px-2">${totFt}</td>
+            <td class="py-2 px-3">${totPf}</td>
+          </tr>
+        `;
+
+        tbody.innerHTML = rowsHtml + totalRow;
+      });
+    }
+
+    function renderMainView() {
+      const view = state.ui.activeView;
+      ['court', 'log', 'boxscore'].forEach((v) => {
+        const sec = document.getElementById(`view-${v}`);
+        const nav = document.getElementById(`nav-${v}`);
+        if (v === view) {
+          sec.classList.remove('hidden');
+          nav.classList.remove('text-slate-400');
+          nav.classList.add('text-amber-400');
+        } else {
+          sec.classList.add('hidden');
+          nav.classList.remove('text-amber-400');
+          nav.classList.add('text-slate-400');
+        }
+      });
+    }
+
+    /**
+     * 8. EXPORT UTILITIES (CLIPBOARD SMS SUMMARY & CSV DOWNLOAD)
+     */
+    function copyBoxScoreText() {
+      const { stats } = computeDerivedStats();
+      const h = state.teams.home;
+      const a = state.teams.away;
+      const hs = stats.home;
+      const as = stats.away;
+
+      const lines = [];
+      lines.push(`🏀 FINAL / LIVE BOX SCORE (${state.currentQuarter})`);
+      lines.push(`${h.name}: ${hs.totalScore} | ${a.name}: ${as.totalScore}`);
+      lines.push(`QTR: Q1 (${hs.quarterScores.Q1}-${as.quarterScores.Q1}), Q2 (${hs.quarterScores.Q2}-${as.quarterScores.Q2}), Q3 (${hs.quarterScores.Q3}-${as.quarterScores.Q3}), Q4 (${hs.quarterScores.Q4}-${as.quarterScores.Q4})${hs.quarterScores.OT || as.quarterScores.OT ? `, OT (${hs.quarterScores.OT}-${as.quarterScores.OT})` : ''}`);
+      lines.push('');
+
+      ['home', 'away'].forEach((teamKey) => {
+        const t = state.teams[teamKey];
+        const ts = stats[teamKey];
+        lines.push(`--- ${t.name} (${ts.totalScore} PTS) ---`);
+        t.players.forEach((p) => {
+          const ps = ts.players[p.id] || { pts: 0, fg2m: 0, fg3m: 0, ftm: 0, pf: 0 };
+          const namePart = p.name ? ` ${p.name}` : '';
+          lines.push(`#${p.number}${namePart}: ${ps.pts} PTS (${ps.fg2m} 2PT, ${ps.fg3m} 3PT, ${ps.ftm} FT) • ${ps.pf} PF`);
+        });
+        lines.push('');
+      });
+
+      const summary = lines.join('\n').trim();
+
+      // Use textarea + document.execCommand('copy') for reliable iFrame/mobile compatibility
+      const tempArea = document.createElement('textarea');
+      tempArea.value = summary;
+      tempArea.style.position = 'fixed';
+      tempArea.style.left = '-9999px';
+      document.body.appendChild(tempArea);
+      tempArea.select();
+      try {
+        document.execCommand('copy');
+        showToast('Box score copied to clipboard!', '#10b981');
+      } catch (err) {
+        showToast('Could not copy automatically', '#f87171');
+      }
+      document.body.removeChild(tempArea);
+    }
+
+    function downloadCSV() {
+      const { stats } = computeDerivedStats();
+      const rows = [
+        ['Team', 'Jersey #', 'Player Name', 'PTS', '2PM', '3PM', 'FTM', 'Personal Fouls']
+      ];
+
+      ['home', 'away'].forEach((teamKey) => {
+        const t = state.teams[teamKey];
+        t.players.forEach((p) => {
+          const ps = stats[teamKey].players[p.id] || { pts: 0, fg2m: 0, fg3m: 0, ftm: 0, pf: 0 };
+          rows.push([
+            `"${t.name.replace(/"/g, '""')}"`,
+            p.number,
+            `"${(p.name || '').replace(/"/g, '""')}"`,
+            ps.pts,
+            ps.fg2m,
+            ps.fg3m,
+            ps.ftm,
+            ps.pf
+          ]);
+        });
+      });
+
+      const csvContent = rows.map((r) => r.join(',')).join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      const dateStr = new Date().toISOString().slice(0, 10);
+      link.href = url;
+      link.download = `${state.teams.home.name}_vs_${state.teams.away.name}_${dateStr}.csv`.replace(/\s+/g, '_');
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      showToast('Downloaded CSV box score', '#38bdf8');
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    // Initial render on load
+    window.addEventListener('DOMContentLoaded', renderAll);
+  </script>
+</body>
+</html>
