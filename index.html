@@ -361,21 +361,30 @@
 
     <!-- VIEW 3: FULL BOX SCORE & EXPORT -->
     <section id="view-boxscore" class="hidden space-y-4">
-      <!-- Export Actions Bar -->
-      <div class="grid grid-cols-2 gap-2">
-        <button onclick="copyBoxScoreText()" class="btn-tactile py-3 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/20">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/>
+      <!-- Save & Export Actions Bar -->
+      <div class="space-y-2">
+        <button onclick="saveCurrentGameToHistory(false)" class="btn-tactile w-full py-3 px-4 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
           </svg>
-          Copy Box Score
+          Save Game to History
         </button>
 
-        <button onclick="downloadCSV()" class="btn-tactile py-3 px-4 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white font-extrabold text-sm flex items-center justify-center gap-2 border border-slate-700">
-          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
-          </svg>
-          Download CSV
-        </button>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="copyBoxScoreText()" class="btn-tactile py-3 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/20">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/>
+            </svg>
+            Copy Box Score
+          </button>
+
+          <button onclick="downloadCSV()" class="btn-tactile py-3 px-4 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white font-extrabold text-sm flex items-center justify-center gap-2 border border-slate-700">
+            <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+            </svg>
+            Download CSV
+          </button>
+        </div>
       </div>
 
       <!-- Quarter-by-Quarter Line Score Table -->
@@ -457,32 +466,55 @@
       </div>
     </section>
 
+    <!-- VIEW 4: PAST GAMES HISTORY -->
+    <section id="view-history" class="hidden space-y-3">
+      <div class="flex items-center justify-between gap-2 bg-slate-900 border border-slate-800 rounded-2xl p-3">
+        <div>
+          <h2 class="text-base font-extrabold text-white">Saved Games</h2>
+          <p class="text-xs text-slate-400">Stored offline on this device. Tap any game to view stats.</p>
+        </div>
+        <button onclick="saveCurrentGameToHistory(false)" class="btn-tactile px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs shrink-0 shadow">
+          + Save Current
+        </button>
+      </div>
+
+      <div id="history-list" class="space-y-2.5"></div>
+    </section>
+
   </main>
 
   <!-- ==================== FIXED BOTTOM NAVIGATION BAR ==================== -->
   <nav class="fixed bottom-0 inset-x-0 z-40 bg-[#0b111e]/95 backdrop-blur-md border-t border-slate-800 safe-area-pb">
-    <div class="max-w-5xl mx-auto grid grid-cols-3 h-16">
-      <button onclick="switchMainView('court')" id="nav-court" class="btn-tactile flex flex-col items-center justify-center gap-1 text-amber-400 font-bold text-xs">
+    <div class="max-w-5xl mx-auto grid grid-cols-4 h-16">
+      <button onclick="switchMainView('court')" id="nav-court" class="btn-tactile flex flex-col items-center justify-center gap-1 text-amber-400 font-bold text-[11px] sm:text-xs">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
           <circle cx="12" cy="12" r="9"/>
           <path d="M3.6 12h16.8M12 3.6v16.8"/>
         </svg>
-        <span>Court Tracker</span>
+        <span>Court</span>
       </button>
 
-      <button onclick="switchMainView('log')" id="nav-log" class="btn-tactile flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-200 font-bold text-xs relative">
+      <button onclick="switchMainView('log')" id="nav-log" class="btn-tactile flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-200 font-bold text-[11px] sm:text-xs relative">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10"/>
         </svg>
-        <span>Play-by-Play</span>
+        <span>Plays</span>
         <span id="nav-log-pill" class="hidden absolute top-2 right-1/4 bg-slate-800 text-slate-300 border border-slate-700 text-[10px] font-mono px-1.5 rounded-full">0</span>
       </button>
 
-      <button onclick="switchMainView('boxscore')" id="nav-boxscore" class="btn-tactile flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-200 font-bold text-xs">
+      <button onclick="switchMainView('boxscore')" id="nav-boxscore" class="btn-tactile flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-200 font-bold text-[11px] sm:text-xs">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
         </svg>
         <span>Box Score</span>
+      </button>
+
+      <button onclick="switchMainView('history')" id="nav-history" class="btn-tactile flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-200 font-bold text-[11px] sm:text-xs relative">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+        </svg>
+        <span>History</span>
+        <span id="nav-history-pill" class="hidden absolute top-2 right-1/4 bg-slate-800 text-amber-300 border border-slate-700 text-[10px] font-mono px-1.5 rounded-full">0</span>
       </button>
     </div>
   </nav>
@@ -558,6 +590,11 @@
       <p class="text-xs text-slate-300 leading-relaxed">
         Choose how you want to reset the scoreboard. Keeping rosters clears all points, fouls, timeouts, and play-by-play history while keeping your current players.
       </p>
+
+      <label class="flex items-center gap-2.5 bg-slate-950 border border-slate-800 rounded-xl p-3 cursor-pointer">
+        <input id="save-before-reset-checkbox" type="checkbox" checked class="w-4 h-4 accent-amber-500 rounded shrink-0" />
+        <span class="text-xs font-bold text-slate-200">Save current game to History before resetting</span>
+      </label>
 
       <div class="space-y-2.5">
         <button onclick="resetGame(true)" class="btn-tactile w-full py-3 px-4 rounded-xl bg-amber-500 text-slate-950 font-extrabold text-sm text-left flex items-center justify-between">
@@ -717,6 +754,73 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL 6: SAVED GAME DETAIL VIEWER ==================== -->
+  <div id="saved-game-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-3xl w-full max-w-2xl p-4 sm:p-5 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h3 id="sg-modal-title" class="text-base sm:text-lg font-extrabold text-white">HOME vs AWAY</h3>
+            <span id="sg-modal-quarter" class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 font-mono text-[11px] font-bold text-amber-400">Q4</span>
+          </div>
+          <p id="sg-modal-date" class="text-xs text-slate-400 mt-0.5">Saved date</p>
+        </div>
+        <button onclick="closeModal('saved-game-modal')" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800">✕</button>
+      </div>
+
+      <!-- Export & Roster Reuse Buttons -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+        <button onclick="copySavedGameText()" class="btn-tactile py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs flex items-center justify-center gap-1.5">
+          <span>Copy Box Score</span>
+        </button>
+        <button onclick="downloadSavedGameCSV()" class="btn-tactile py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-extrabold text-xs flex items-center justify-center gap-1.5">
+          <span>Download CSV</span>
+        </button>
+        <button onclick="loadSavedGameRosters()" class="btn-tactile col-span-2 sm:col-span-1 py-2.5 px-3 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-sky-300 font-extrabold text-xs flex items-center justify-center gap-1.5">
+          <span>Use These Rosters</span>
+        </button>
+      </div>
+
+      <!-- Quarter Line Score -->
+      <div class="bg-slate-950/80 border border-slate-800 rounded-2xl overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs sm:text-sm font-mono tabular-nums text-center">
+            <thead>
+              <tr class="text-[11px] text-slate-400 border-b border-slate-800 bg-slate-950">
+                <th class="text-left py-2 px-3 font-sans font-bold">TEAM</th>
+                <th class="py-2 px-2">Q1</th>
+                <th class="py-2 px-2">Q2</th>
+                <th class="py-2 px-2">Q3</th>
+                <th class="py-2 px-2">Q4</th>
+                <th class="py-2 px-2">OT</th>
+                <th class="py-2 px-3 text-amber-400 font-black">FINAL</th>
+              </tr>
+            </thead>
+            <tbody id="sg-quarter-tbody" class="divide-y divide-slate-800/80 font-bold"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Saved Home & Away Box Scores -->
+      <div id="sg-teams-container" class="space-y-3"></div>
+
+      <!-- Delete Saved Game with Two-Step Confirmation -->
+      <div class="pt-2 border-t border-slate-800">
+        <button id="sg-delete-btn" type="button" onclick="promptDeleteSavedGame()"
+          class="btn-tactile w-full py-2 px-3 rounded-xl bg-rose-950/40 hover:bg-rose-950/70 border border-rose-500/30 text-rose-300 font-bold text-xs">
+          Delete Saved Game
+        </button>
+        <div id="sg-delete-confirm" class="hidden bg-rose-950/60 border border-rose-500/50 rounded-xl p-2.5 space-y-2">
+          <p class="text-[11px] font-bold text-rose-200 text-center">Permanently delete this game from History?</p>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="cancelDeleteSavedGame()" class="btn-tactile py-1.5 rounded-lg bg-slate-800 text-slate-300 font-bold text-xs">Keep Game</button>
+            <button type="button" onclick="confirmDeleteSavedGame()" class="btn-tactile py-1.5 rounded-lg bg-rose-600 text-white font-extrabold text-xs">Yes, Delete</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== JAVASCRIPT: EVENT-SOURCED ENGINE & PWA SETUP ==================== -->
   <script>
     /**
@@ -794,6 +898,7 @@
      * 2. APPLICATION STATE & EVENT-SOURCED ENGINE
      */
     const STORAGE_KEY = 'courtside_hs_state_v1';
+    const HISTORY_STORAGE_KEY = 'courtside_hs_history_v1';
     const QUARTERS = ['Q1', 'Q2', 'Q3', 'Q4', 'OT'];
     const MAX_TIMEOUTS = 5;
     const ACCENT_COLORS = [
@@ -848,6 +953,8 @@
     }
 
     let state = loadState();
+    let savedGames = loadHistory();
+    let activeSavedGameId = null;
     let editingTeamKey = 'home';
     let selectedSwatchColor = '#3b82f6';
     let bulkImportTeamKey = 'home';
@@ -885,7 +992,7 @@
           ui: {
             activeTeam: parsed?.ui?.activeTeam === 'away' ? 'away' : 'home',
             splitView: Boolean(parsed?.ui?.splitView),
-            activeView: ['court', 'log', 'boxscore'].includes(parsed?.ui?.activeView) ? parsed.ui.activeView : 'court'
+            activeView: ['court', 'log', 'boxscore', 'history'].includes(parsed?.ui?.activeView) ? parsed.ui.activeView : 'court'
           }
         };
       } catch (err) {
@@ -899,6 +1006,26 @@
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch (err) {
         console.warn('Could not save state to localStorage:', err);
+      }
+    }
+
+    function loadHistory() {
+      try {
+        const raw = localStorage.getItem(HISTORY_STORAGE_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (err) {
+        console.warn('Could not load game history:', err);
+        return [];
+      }
+    }
+
+    function saveHistory() {
+      try {
+        localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(savedGames));
+      } catch (err) {
+        showToast('Storage full • Delete old games to save new ones', '#f87171');
       }
     }
 
@@ -1452,6 +1579,11 @@
     }
 
     function resetGame(keepRosters) {
+      const shouldSave = document.getElementById('save-before-reset-checkbox')?.checked;
+      if (shouldSave && state.events.length > 0) {
+        saveCurrentGameToHistory(true);
+      }
+
       if (keepRosters) {
         state.events = [];
         state.currentQuarter = 'Q1';
@@ -1463,7 +1595,220 @@
       saveState();
       renderAll();
       closeModal('reset-modal');
-      showToast(keepRosters ? 'Stats cleared • Rosters kept' : 'Fresh game started', '#f59e0b');
+      const savedNote = shouldSave && savedGames.length > 0 ? ' (Previous game saved)' : '';
+      showToast((keepRosters ? 'Stats cleared • Rosters kept' : 'Fresh game started') + savedNote, '#f59e0b');
+    }
+
+    /**
+     * 5B. PAST GAMES HISTORY ARCHIVE
+     */
+    function saveCurrentGameToHistory(silent = false) {
+      const { stats } = computeDerivedStats();
+      const now = Date.now();
+      const snapshot = {
+        id: 'game-' + now + '-' + Math.random().toString(36).slice(2, 5),
+        savedAt: now,
+        quarter: state.currentQuarter,
+        teams: JSON.parse(JSON.stringify(state.teams)),
+        stats: JSON.parse(JSON.stringify(stats)),
+        eventCount: state.events.length
+      };
+
+      // If the latest saved game matches the exact same teams, scores, and play count within 10 minutes, update it instead of duplicating
+      const latest = savedGames[0];
+      const isDuplicate = latest &&
+        latest.teams.home.name === snapshot.teams.home.name &&
+        latest.teams.away.name === snapshot.teams.away.name &&
+        latest.stats.home.totalScore === snapshot.stats.home.totalScore &&
+        latest.stats.away.totalScore === snapshot.stats.away.totalScore &&
+        latest.eventCount === snapshot.eventCount &&
+        (now - latest.savedAt) < 10 * 60 * 1000;
+
+      if (isDuplicate) {
+        snapshot.id = latest.id;
+        savedGames[0] = snapshot;
+      } else {
+        savedGames.unshift(snapshot);
+      }
+
+      saveHistory();
+      renderHistory();
+      if (!silent) {
+        showToast(`Saved ${snapshot.teams.home.name} vs ${snapshot.teams.away.name} to History!`, '#f59e0b');
+      }
+    }
+
+    function openSavedGameModal(gameId) {
+      const game = savedGames.find((g) => g.id === gameId);
+      if (!game) return;
+      activeSavedGameId = gameId;
+
+      const h = game.teams.home;
+      const a = game.teams.away;
+      const hs = game.stats.home;
+      const as = game.stats.away;
+
+      document.getElementById('sg-modal-title').textContent = `${h.name} ${hs.totalScore} – ${as.totalScore} ${a.name}`;
+      document.getElementById('sg-modal-quarter').textContent = `FINAL (${game.quarter})`;
+      document.getElementById('sg-modal-date').textContent = formatSavedDate(game.savedAt);
+
+      document.getElementById('sg-delete-btn').classList.remove('hidden');
+      document.getElementById('sg-delete-confirm').classList.add('hidden');
+
+      // Quarter line score
+      document.getElementById('sg-quarter-tbody').innerHTML = ['home', 'away'].map((teamKey) => {
+        const t = game.teams[teamKey];
+        const s = game.stats[teamKey];
+        return `
+          <tr>
+            <td class="text-left py-2 px-3 font-sans font-extrabold text-white flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full" style="background-color:${t.color};"></span>
+              <span>${escapeHtml(t.name)}</span>
+            </td>
+            <td class="py-2 px-2 text-slate-300">${s.quarterScores.Q1}</td>
+            <td class="py-2 px-2 text-slate-300">${s.quarterScores.Q2}</td>
+            <td class="py-2 px-2 text-slate-300">${s.quarterScores.Q3}</td>
+            <td class="py-2 px-2 text-slate-300">${s.quarterScores.Q4}</td>
+            <td class="py-2 px-2 text-slate-300">${s.quarterScores.OT}</td>
+            <td class="py-2 px-3 text-amber-400 font-black">${s.totalScore}</td>
+          </tr>
+        `;
+      }).join('');
+
+      // Team Box Scores
+      document.getElementById('sg-teams-container').innerHTML = ['home', 'away'].map((teamKey) => {
+        const t = game.teams[teamKey];
+        const s = game.stats[teamKey];
+        let totPts = 0, tot2 = 0, tot3 = 0, totFt = 0, totPf = 0;
+
+        const rows = t.players.map((p) => {
+          const ps = s.players[p.id] || { pts: 0, fg2m: 0, fg3m: 0, ftm: 0, pf: 0 };
+          totPts += ps.pts;
+          tot2 += ps.fg2m;
+          tot3 += ps.fg3m;
+          totFt += ps.ftm;
+          totPf += ps.pf;
+
+          const pfClass = ps.pf >= 5 ? 'text-rose-400 font-black' : ps.pf === 4 ? 'text-amber-400 font-bold' : ps.pf === 3 ? 'text-[#e6ccb2] font-bold' : 'text-slate-300';
+
+          return `
+            <tr>
+              <td class="text-left py-1.5 px-3 font-sans">
+                <span class="font-mono font-extrabold text-slate-300 mr-1">#${escapeHtml(p.number)}</span>
+                <span class="text-slate-200 font-medium">${escapeHtml(p.name || '—')}</span>
+              </td>
+              <td class="py-1.5 px-2 font-black text-white">${ps.pts}</td>
+              <td class="py-1.5 px-2 text-slate-400">${ps.fg2m}</td>
+              <td class="py-1.5 px-2 text-slate-400">${ps.fg3m}</td>
+              <td class="py-1.5 px-2 text-slate-400">${ps.ftm}</td>
+              <td class="py-1.5 px-3 ${pfClass}">${ps.pf}</td>
+            </tr>
+          `;
+        }).join('');
+
+        return `
+          <div class="bg-slate-950/80 border border-slate-800 rounded-2xl overflow-hidden">
+            <div class="px-3 py-2 bg-slate-800/60 border-b border-slate-800 flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full" style="background-color:${t.color};"></span>
+                <span class="text-xs font-extrabold uppercase tracking-wider text-white">${escapeHtml(t.name)}</span>
+              </div>
+              <span class="font-mono text-xs font-extrabold text-slate-300">${s.totalScore} PTS</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs font-mono tabular-nums text-center">
+                <thead>
+                  <tr class="text-[10px] text-slate-400 border-b border-slate-800">
+                    <th class="text-left py-1.5 px-3 font-sans"># / PLAYER</th>
+                    <th class="py-1.5 px-2 text-white font-black">PTS</th>
+                    <th class="py-1.5 px-2">2PM</th>
+                    <th class="py-1.5 px-2">3PM</th>
+                    <th class="py-1.5 px-2">FTM</th>
+                    <th class="py-1.5 px-3">PF</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-800/60">
+                  ${rows || '<tr><td colspan="6" class="py-3 text-slate-500 font-sans">No players</td></tr>'}
+                  ${t.players.length > 0 ? `
+                    <tr class="bg-slate-900 font-extrabold text-slate-200 border-t border-slate-700">
+                      <td class="text-left py-1.5 px-3 font-sans text-[10px] uppercase text-slate-400">TOTALS</td>
+                      <td class="py-1.5 px-2 text-amber-400">${totPts}</td>
+                      <td class="py-1.5 px-2">${tot2}</td>
+                      <td class="py-1.5 px-2">${tot3}</td>
+                      <td class="py-1.5 px-2">${totFt}</td>
+                      <td class="py-1.5 px-3">${totPf}</td>
+                    </tr>
+                  ` : ''}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      openModal('saved-game-modal');
+    }
+
+    function promptDeleteSavedGame() {
+      document.getElementById('sg-delete-btn').classList.add('hidden');
+      document.getElementById('sg-delete-confirm').classList.remove('hidden');
+    }
+
+    function cancelDeleteSavedGame() {
+      document.getElementById('sg-delete-confirm').classList.add('hidden');
+      document.getElementById('sg-delete-btn').classList.remove('hidden');
+    }
+
+    function confirmDeleteSavedGame() {
+      if (!activeSavedGameId) return;
+      savedGames = savedGames.filter((g) => g.id !== activeSavedGameId);
+      activeSavedGameId = null;
+      saveHistory();
+      renderHistory();
+      closeModal('saved-game-modal');
+      showToast('Deleted game from History', '#f87171');
+    }
+
+    function loadSavedGameRosters() {
+      const game = savedGames.find((g) => g.id === activeSavedGameId);
+      if (!game) return;
+
+      state.teams = JSON.parse(JSON.stringify(game.teams));
+      state.events = [];
+      state.currentQuarter = 'Q1';
+      state.ui.activeView = 'court';
+      saveState();
+      renderAll();
+      closeModal('saved-game-modal');
+      showToast(`Loaded ${game.teams.home.name} vs ${game.teams.away.name} rosters`, '#38bdf8');
+    }
+
+    function copySavedGameText() {
+      const game = savedGames.find((g) => g.id === activeSavedGameId);
+      if (!game) return;
+      const summary = buildBoxScoreText(game.teams, game.stats, game.quarter, formatSavedDate(game.savedAt));
+      copyTextToClipboard(summary);
+    }
+
+    function downloadSavedGameCSV() {
+      const game = savedGames.find((g) => g.id === activeSavedGameId);
+      if (!game) return;
+      const dateStr = new Date(game.savedAt).toISOString().slice(0, 10);
+      triggerCSVDownload(game.teams, game.stats, dateStr);
+    }
+
+    function formatSavedDate(ts) {
+      try {
+        return new Date(ts).toLocaleString(undefined, {
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric',
+          hour: 'numeric',
+          minute: '2-digit'
+        });
+      } catch (e) {
+        return 'Saved Game';
+      }
     }
 
     /**
@@ -1533,8 +1878,74 @@
       renderRosters(stats);
       renderPlayByPlay(annotatedEvents);
       renderBoxScore(stats);
+      renderHistory();
       renderMainView();
       return { stats, annotatedEvents };
+    }
+
+    function renderHistory() {
+      const listEl = document.getElementById('history-list');
+      const navPill = document.getElementById('nav-history-pill');
+      if (!listEl) return;
+
+      if (savedGames.length > 0) {
+        navPill.textContent = savedGames.length;
+        navPill.classList.remove('hidden');
+      } else {
+        navPill.classList.add('hidden');
+      }
+
+      if (savedGames.length === 0) {
+        listEl.innerHTML = `
+          <div class="bg-slate-900/60 border border-dashed border-slate-800 rounded-2xl p-8 text-center">
+            <p class="text-sm font-bold text-slate-300">No saved games yet</p>
+            <p class="text-xs text-slate-500 mt-1">Tap <strong>Save Game to History</strong> in the Box Score tab (or save automatically when starting a New Game).</p>
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = savedGames.map((g) => {
+        const h = g.teams.home;
+        const a = g.teams.away;
+        const hs = g.stats.home;
+        const as = g.stats.away;
+        const homeWon = hs.totalScore > as.totalScore;
+        const awayWon = as.totalScore > hs.totalScore;
+
+        return `
+          <button type="button" onclick="openSavedGameModal('${g.id}')"
+            class="btn-tactile w-full text-left bg-slate-900 hover:bg-slate-800/90 border border-slate-800 rounded-2xl p-3.5 transition-colors shadow">
+            <div class="flex items-center justify-between text-[11px] text-slate-400 mb-2">
+              <span class="font-semibold">${escapeHtml(formatSavedDate(g.savedAt))}</span>
+              <span class="font-mono font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">${escapeHtml(g.quarter)}</span>
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:${h.color};"></span>
+                  <span class="text-sm font-extrabold truncate ${homeWon ? 'text-white' : 'text-slate-300'}">${escapeHtml(h.name)}</span>
+                </div>
+                <span class="font-mono text-lg font-black tabular-nums ${homeWon ? 'text-amber-400' : 'text-slate-300'}">${hs.totalScore}</span>
+              </div>
+
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:${a.color};"></span>
+                  <span class="text-sm font-extrabold truncate ${awayWon ? 'text-white' : 'text-slate-300'}">${escapeHtml(a.name)}</span>
+                </div>
+                <span class="font-mono text-lg font-black tabular-nums ${awayWon ? 'text-amber-400' : 'text-slate-300'}">${as.totalScore}</span>
+              </div>
+            </div>
+
+            <div class="mt-2.5 pt-2 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-400">
+              <span>${g.eventCount} plays logged</span>
+              <span class="text-sky-400 font-bold">View Box Score →</span>
+            </div>
+          </button>
+        `;
+      }).join('');
     }
 
     function renderScoreboard(stats) {
@@ -1952,9 +2363,10 @@
 
     function renderMainView() {
       const view = state.ui.activeView;
-      ['court', 'log', 'boxscore'].forEach((v) => {
+      ['court', 'log', 'boxscore', 'history'].forEach((v) => {
         const sec = document.getElementById(`view-${v}`);
         const nav = document.getElementById(`nav-${v}`);
+        if (!sec || !nav) return;
         if (v === view) {
           sec.classList.remove('hidden');
           nav.classList.remove('text-slate-400');
@@ -1970,22 +2382,21 @@
     /**
      * 8. EXPORT UTILITIES (CLIPBOARD SMS SUMMARY & CSV DOWNLOAD)
      */
-    function copyBoxScoreText() {
-      const { stats } = computeDerivedStats();
-      const h = state.teams.home;
-      const a = state.teams.away;
-      const hs = stats.home;
-      const as = stats.away;
+    function buildBoxScoreText(teamsObj, statsObj, quarterLabel, dateLabel = '') {
+      const h = teamsObj.home;
+      const a = teamsObj.away;
+      const hs = statsObj.home;
+      const as = statsObj.away;
 
       const lines = [];
-      lines.push(`🏀 FINAL / LIVE BOX SCORE (${state.currentQuarter})`);
+      lines.push(`🏀 BOX SCORE (${quarterLabel})${dateLabel ? ' • ' + dateLabel : ''}`);
       lines.push(`${h.name}: ${hs.totalScore} | ${a.name}: ${as.totalScore}`);
       lines.push(`QTR: Q1 (${hs.quarterScores.Q1}-${as.quarterScores.Q1}), Q2 (${hs.quarterScores.Q2}-${as.quarterScores.Q2}), Q3 (${hs.quarterScores.Q3}-${as.quarterScores.Q3}), Q4 (${hs.quarterScores.Q4}-${as.quarterScores.Q4})${hs.quarterScores.OT || as.quarterScores.OT ? `, OT (${hs.quarterScores.OT}-${as.quarterScores.OT})` : ''}`);
       lines.push('');
 
       ['home', 'away'].forEach((teamKey) => {
-        const t = state.teams[teamKey];
-        const ts = stats[teamKey];
+        const t = teamsObj[teamKey];
+        const ts = statsObj[teamKey];
         lines.push(`--- ${t.name} (${ts.totalScore} PTS) ---`);
         t.players.forEach((p) => {
           const ps = ts.players[p.id] || { pts: 0, fg2m: 0, fg3m: 0, ftm: 0, pf: 0 };
@@ -1995,9 +2406,10 @@
         lines.push('');
       });
 
-      const summary = lines.join('\n').trim();
+      return lines.join('\n').trim();
+    }
 
-      // Use textarea + document.execCommand('copy') for reliable iFrame/mobile compatibility
+    function copyTextToClipboard(summary) {
       const tempArea = document.createElement('textarea');
       tempArea.value = summary;
       tempArea.style.position = 'fixed';
@@ -2013,16 +2425,21 @@
       document.body.removeChild(tempArea);
     }
 
-    function downloadCSV() {
+    function copyBoxScoreText() {
       const { stats } = computeDerivedStats();
+      const summary = buildBoxScoreText(state.teams, stats, state.currentQuarter);
+      copyTextToClipboard(summary);
+    }
+
+    function triggerCSVDownload(teamsObj, statsObj, dateStr) {
       const rows = [
         ['Team', 'Jersey #', 'Player Name', 'PTS', '2PM', '3PM', 'FTM', 'Personal Fouls']
       ];
 
       ['home', 'away'].forEach((teamKey) => {
-        const t = state.teams[teamKey];
+        const t = teamsObj[teamKey];
         t.players.forEach((p) => {
-          const ps = stats[teamKey].players[p.id] || { pts: 0, fg2m: 0, fg3m: 0, ftm: 0, pf: 0 };
+          const ps = statsObj[teamKey].players[p.id] || { pts: 0, fg2m: 0, fg3m: 0, ftm: 0, pf: 0 };
           rows.push([
             `"${t.name.replace(/"/g, '""')}"`,
             p.number,
@@ -2040,14 +2457,19 @@
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
-      const dateStr = new Date().toISOString().slice(0, 10);
       link.href = url;
-      link.download = `${state.teams.home.name}_vs_${state.teams.away.name}_${dateStr}.csv`.replace(/\s+/g, '_');
+      link.download = `${teamsObj.home.name}_vs_${teamsObj.away.name}_${dateStr}.csv`.replace(/\s+/g, '_');
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
       showToast('Downloaded CSV box score', '#38bdf8');
+    }
+
+    function downloadCSV() {
+      const { stats } = computeDerivedStats();
+      const dateStr = new Date().toISOString().slice(0, 10);
+      triggerCSVDownload(state.teams, stats, dateStr);
     }
 
     function escapeHtml(str) {
