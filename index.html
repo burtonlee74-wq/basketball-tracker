@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en" class="dark">
 <head>
@@ -897,9 +896,174 @@
         const isSecure = window.location.protocol === 'https:';
         if ('serviceWorker' in navigator && (isSecure || isLocalhost)) {
           const swCode = `
-            const CACHE_NAME = 'courtside-hs-v4';
+            const CACHE_NAME = 'courtside-hs-v5';
             self.addEventListener('install', (e) => {
-// ... existing code ... -->
+              self.skipWaiting();
+            });
+            self.addEventListener('activate', (e) => {
+              e.waitUntil(self.clients.claim());
+            });
+            self.addEventListener('fetch', (e) => {
+              if (e.request.method !== 'GET') return;
+              e.respondWith(
+                fetch(e.request)
+                  .then((res) => {
+                    const clone = res.clone();
+                    caches.open(CACHE_NAME).then((cache) => cache.put(e.request, clone));
+                    return res;
+                  })
+                  .catch(() => caches.match(e.request))
+              );
+            });
+          `;
+          const swBlob = new Blob([swCode], { type: 'application/javascript' });
+          navigator.serviceWorker.register(URL.createObjectURL(swBlob))
+            .then(() => {
+              const badge = document.getElementById('offline-indicator');
+              if (badge) badge.classList.remove('hidden');
+            })
+            .catch(() => { /* Ignore if sandboxed iframe blocks SW */ });
+        }
+      } catch (err) {
+        console.warn('PWA setup notice:', err);
+      }
+    })();
+
+    /**
+     * 2. APPLICATION STATE & EVENT-SOURCED ENGINE
+     */
+    const STORAGE_KEY = 'courtside_hs_state_v1';
+    const HISTORY_STORAGE_KEY = 'courtside_hs_history_v1';
+    const QUARTERS = ['Q1', 'Q2', 'Q3', 'Q4', 'OT'];
+    const MAX_TIMEOUTS = 5;
+    const ACCENT_COLORS = [
+      { name: 'Royal Blue', hex: '#3b82f6' },
+      { name: 'Crimson Red', hex: '#ef4444' },
+      { name: 'Emerald Green', hex: '#10b981' },
+      { name: 'Amber Gold', hex: '#f59e0b' },
+      { name: 'Purple', hex: '#a855f7' },
+      { name: 'Orange', hex: '#f97316' },
+      { name: 'Cyan', hex: '#06b6d4' },
+      { name: 'Pink', hex: '#ec4899' },
+      { name: 'Lime', hex: '#84cc16' },
+      { name: 'Indigo', hex: '#6366f1' },
+      { name: 'Silver', hex: '#94a3b8' },
+      { name: 'Teal', hex: '#14b8a6' }
+    ];
+
+    function createDefaultState() {
+      return {
+        teams: {
+          home: {
+            name: 'HOME',
+            color: '#3b82f6',
+            players: [
+              { id: 'h-4', number: '4', name: '' },
+              { id: 'h-10', number: '10', name: '' },
+              { id: 'h-12', number: '12', name: '' },
+              { id: 'h-23', number: '23', name: '' },
+              { id: 'h-32', number: '32', name: '' }
+            ]
+          },
+          away: {
+            name: 'AWAY',
+            color: '#ef4444',
+            players: [
+              { id: 'a-3', number: '3', name: '' },
+              { id: 'a-5', number: '5', name: '' },
+              { id: 'a-11', number: '11', name: '' },
+              { id: 'a-21', number: '21', name: '' },
+              { id: 'a-34', number: '34', name: '' }
+            ]
+          }
+        },
+        currentQuarter: 'Q1',
+        events: [],
+        ui: {
+          activeTeam: 'home',
+          splitView: false,
+          activeView: 'court'
+        }
+      };
+    }
+
+    let state = loadState();
+    let savedGames = loadHistory();
+    let activeSavedGameId = null;
+    let editingTeamKey = 'home';
+    let selectedSwatchColor = '#3b82f6';
+    let bulkImportTeamKey = 'home';
+    let toastTimer = null;
+    let editPlayerState = {
+      teamKey: 'home',
+      playerId: null,
+      origPts: 0,
+      origFouls: 0,
+      newPts: 0,
+      newFouls: 0
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createDefaultState();
+        const parsed = JSON.parse(raw);
+        const def = createDefaultState();
+        return {
+          teams: {
+            home: {
+              name: parsed?.teams?.home?.name || def.teams.home.name,
+              color: parsed?.teams?.home?.color || def.teams.home.color,
+              players: Array.isArray(parsed?.teams?.home?.players) ? parsed.teams.home.players : def.teams.home.players
+            },
+            away: {
+              name: parsed?.teams?.away?.name || def.teams.away.name,
+              color: parsed?.teams?.away?.color || def.teams.away.color,
+              players: Array.isArray(parsed?.teams?.away?.players) ? parsed.teams.away.players : def.teams.away.players
+            }
+          },
+          currentQuarter: QUARTERS.includes(parsed?.currentQuarter) ? parsed.currentQuarter : 'Q1',
+          events: Array.isArray(parsed?.events) ? parsed.events : [],
+          ui: {
+            activeTeam: parsed?.ui?.activeTeam === 'away' ? 'away' : 'home',
+            splitView: Boolean(parsed?.ui?.splitView),
+            activeView: ['court', 'log', 'boxscore', 'history'].includes(parsed?.ui?.activeView) ? parsed.ui.activeView : 'court'
+          }
+        };
+      } catch (err) {
+        console.warn('Could not load saved state, using default:', err);
+        return createDefaultState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        console.warn('Could not save state to localStorage:', err);
+      }
+    }
+
+    function loadHistory() {
+      try {
+        const raw = localStorage.getItem(HISTORY_STORAGE_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (err) {
+        console.warn('Could not load game history:', err);
+        return [];
+      }
+    }
+
+    function saveHistory() {
+      try {
+        localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(savedGames));
+      } catch (err) {
+        showToast('Storage full • Delete old games to save new ones', '#f87171');
+      }
+    }
+
     function computeDerivedStats() {
       const makeTeamStats = (teamKey) => {
         const playerMap = {};
