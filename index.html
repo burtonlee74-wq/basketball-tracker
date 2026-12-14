@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="en" class="dark">
 <head>
@@ -83,6 +84,23 @@
     }
     .bonus-badge {
       animation: pulse-bonus 2s infinite ease-in-out;
+    }
+    .hold-btn {
+      position: relative;
+      overflow: hidden;
+      -webkit-touch-callout: none;
+    }
+    .hold-btn .hold-progress {
+      position: absolute;
+      inset: 0;
+      width: 0%;
+      pointer-events: none;
+      opacity: 0.35;
+      transition: none;
+    }
+    .hold-btn.is-holding .hold-progress {
+      width: 100%;
+      transition: width 320ms linear;
     }
   </style>
 </head>
@@ -420,7 +438,10 @@
             <span id="bs-home-dot" class="w-2.5 h-2.5 rounded-full" style="background-color:#3b82f6;"></span>
             <h3 id="bs-home-title" class="text-xs font-extrabold uppercase tracking-wider text-white">HOME BOX SCORE</h3>
           </div>
-          <span id="bs-home-total-badge" class="font-mono text-xs font-extrabold text-slate-300">0 PTS</span>
+          <div class="flex items-center gap-2">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Sorted by PTS ↓</span>
+            <span id="bs-home-total-badge" class="font-mono text-xs font-extrabold text-slate-300">0 PTS</span>
+          </div>
         </div>
         <div class="overflow-x-auto">
           <table class="w-full text-xs sm:text-sm font-mono tabular-nums text-center">
@@ -446,7 +467,10 @@
             <span id="bs-away-dot" class="w-2.5 h-2.5 rounded-full" style="background-color:#ef4444;"></span>
             <h3 id="bs-away-title" class="text-xs font-extrabold uppercase tracking-wider text-white">AWAY BOX SCORE</h3>
           </div>
-          <span id="bs-away-total-badge" class="font-mono text-xs font-extrabold text-slate-300">0 PTS</span>
+          <div class="flex items-center gap-2">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Sorted by PTS ↓</span>
+            <span id="bs-away-total-badge" class="font-mono text-xs font-extrabold text-slate-300">0 PTS</span>
+          </div>
         </div>
         <div class="overflow-x-auto">
           <table class="w-full text-xs sm:text-sm font-mono tabular-nums text-center">
@@ -1133,6 +1157,71 @@
     /**
      * 3. GAMEPLAY RECORDING, QUARTERS, TIMEOUTS & UNDO
      */
+    const HOLD_DURATION_MS = 320;
+    let activeHold = null;
+    let quickTapHintShown = false;
+
+    function startHoldAction(event, btnEl, actionType, teamKey, playerId, points = 0) {
+      if (event.pointerType === 'mouse' && event.button !== 0) return;
+      cancelHoldAction();
+
+      // Trigger smooth CSS width sweep from 0% to 100%
+      btnEl.classList.remove('is-holding');
+      void btnEl.offsetWidth;
+      btnEl.classList.add('is-holding');
+
+      const holdState = {
+        btnEl,
+        startX: event.clientX,
+        startY: event.clientY,
+        completed: false,
+        timer: setTimeout(() => {
+          holdState.completed = true;
+          btnEl.classList.remove('is-holding');
+          activeHold = null;
+          if (navigator.vibrate) {
+            try { navigator.vibrate(25); } catch (e) {}
+          }
+          if (actionType === 'SCORE') {
+            recordScore(teamKey, playerId, points);
+          } else if (actionType === 'FOUL') {
+            recordFoul(teamKey, playerId);
+          }
+        }, HOLD_DURATION_MS)
+      };
+
+      activeHold = holdState;
+    }
+
+    function moveHoldAction(event) {
+      if (!activeHold) return;
+      const dx = event.clientX - activeHold.startX;
+      const dy = event.clientY - activeHold.startY;
+      // Cancel immediately if user drags/scrolls more than 10px
+      if (Math.hypot(dx, dy) > 10) {
+        cancelHoldAction();
+      }
+    }
+
+    function cancelHoldAction() {
+      if (!activeHold) return;
+      clearTimeout(activeHold.timer);
+      if (activeHold.btnEl) {
+        activeHold.btnEl.classList.remove('is-holding');
+      }
+      activeHold = null;
+    }
+
+    function endHoldAction(event) {
+      if (!activeHold) return;
+      const wasIncomplete = !activeHold.completed;
+      cancelHoldAction();
+      if (wasIncomplete && event && event.type === 'pointerup' && !quickTapHintShown) {
+        quickTapHintShown = true;
+        showToast('Press & hold briefly to log points or fouls', '#94a3b8');
+      }
+    }
+
     function recordScore(teamKey, playerId, points) {
       const team = state.teams[teamKey];
       const player = team?.players.find((p) => p.id === playerId);
@@ -1679,9 +1768,10 @@
       document.getElementById('sg-teams-container').innerHTML = ['home', 'away'].map((teamKey) => {
         const t = game.teams[teamKey];
         const s = game.stats[teamKey];
+        const sortedPlayers = getSortedPlayersByPoints(t.players, s.players);
         let totPts = 0, tot2 = 0, tot3 = 0, totFt = 0, totPf = 0;
 
-        const rows = t.players.map((p) => {
+        const rows = sortedPlayers.map((p) => {
           const ps = s.players[p.id] || { pts: 0, fg2m: 0, fg3m: 0, ftm: 0, pf: 0 };
           totPts += ps.pts;
           tot2 += ps.fg2m;
@@ -2152,54 +2242,54 @@
                     <div class="flex items-center gap-1.5 flex-wrap">
                       <span class="font-extrabold text-sm sm:text-base text-white truncate">${p.name ? escapeHtml(p.name) : `Player #${escapeHtml(p.number)}`}</span>
                       ${foulBadgeHtml}
-                    </div>
-                    <div class="flex items-center gap-1.5 mt-1">
-                      <div class="flex items-center gap-1">${pipsHtml}</div>
-                      <span class="font-mono text-[11px] font-bold text-slate-300 ml-1">${pf} PF</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="flex items-center gap-2 shrink-0">
-                  <div class="text-right bg-slate-950/80 border border-slate-800 px-2.5 py-1 rounded-xl">
-                    <div class="font-mono font-black text-xl text-white tabular-nums leading-none">${pStats.pts}</div>
-                    <div class="text-[9px] font-extrabold uppercase tracking-wider text-slate-400 mt-0.5">PTS</div>
-                  </div>
-                  <button onclick="openEditPlayerModal('${teamKey}', '${p.id}')"
-                    class="btn-tactile px-2.5 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700/80 text-slate-300 hover:text-white flex items-center gap-1 text-xs font-bold"
-                    title="Edit player points, fouls, or jersey">
-                    <svg class="w-3.5 h-3.5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
-                    </svg>
-                    <span>Edit</span>
-                  </button>
-                </div>
-              </div>
-
-              <!-- Bottom Row: Large Thumb-Friendly One-Tap Action Buttons -->
+              <!-- Bottom Row: Press-and-Hold Thumb-Friendly Action Buttons -->
               <div class="grid grid-cols-4 gap-1.5">
-                <button onclick="recordScore('${teamKey}', '${p.id}', 1)"
-                  class="btn-tactile py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:bg-emerald-600 text-emerald-300 font-mono font-black text-sm border border-slate-700/80 flex flex-col items-center justify-center leading-tight">
-                  <span>+1</span>
-                  <span class="text-[9px] font-sans font-bold text-slate-400 uppercase">FT</span>
+                <button type="button" oncontextmenu="return false;"
+                  onpointerdown="startHoldAction(event, this, 'SCORE', '${teamKey}', '${p.id}', 1)"
+                  onpointermove="moveHoldAction(event)"
+                  onpointerup="endHoldAction(event)"
+                  onpointerleave="cancelHoldAction()"
+                  onpointercancel="cancelHoldAction()"
+                  class="hold-btn btn-tactile py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 font-mono font-black text-sm border border-slate-700/80 flex flex-col items-center justify-center leading-tight">
+                  <span class="hold-progress bg-emerald-500"></span>
+                  <span class="relative z-10">+1</span>
+                  <span class="relative z-10 text-[9px] font-sans font-bold text-slate-400 uppercase">FT</span>
                 </button>
 
-                <button onclick="recordScore('${teamKey}', '${p.id}', 2)"
-                  class="btn-tactile py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:bg-sky-600 text-sky-300 font-mono font-black text-sm border border-slate-700/80 flex flex-col items-center justify-center leading-tight">
-                  <span>+2</span>
-                  <span class="text-[9px] font-sans font-bold text-slate-400 uppercase">2PT</span>
+                <button type="button" oncontextmenu="return false;"
+                  onpointerdown="startHoldAction(event, this, 'SCORE', '${teamKey}', '${p.id}', 2)"
+                  onpointermove="moveHoldAction(event)"
+                  onpointerup="endHoldAction(event)"
+                  onpointerleave="cancelHoldAction()"
+                  onpointercancel="cancelHoldAction()"
+                  class="hold-btn btn-tactile py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-300 font-mono font-black text-sm border border-slate-700/80 flex flex-col items-center justify-center leading-tight">
+                  <span class="hold-progress bg-sky-500"></span>
+                  <span class="relative z-10">+2</span>
+                  <span class="relative z-10 text-[9px] font-sans font-bold text-slate-400 uppercase">2PT</span>
                 </button>
 
-                <button onclick="recordScore('${teamKey}', '${p.id}', 3)"
-                  class="btn-tactile py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:bg-indigo-600 text-indigo-300 font-mono font-black text-sm border border-slate-700/80 flex flex-col items-center justify-center leading-tight">
-                  <span>+3</span>
-                  <span class="text-[9px] font-sans font-bold text-slate-400 uppercase">3PT</span>
+                <button type="button" oncontextmenu="return false;"
+                  onpointerdown="startHoldAction(event, this, 'SCORE', '${teamKey}', '${p.id}', 3)"
+                  onpointermove="moveHoldAction(event)"
+                  onpointerup="endHoldAction(event)"
+                  onpointerleave="cancelHoldAction()"
+                  onpointercancel="cancelHoldAction()"
+                  class="hold-btn btn-tactile py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-indigo-300 font-mono font-black text-sm border border-slate-700/80 flex flex-col items-center justify-center leading-tight">
+                  <span class="hold-progress bg-indigo-500"></span>
+                  <span class="relative z-10">+3</span>
+                  <span class="relative z-10 text-[9px] font-sans font-bold text-slate-400 uppercase">3PT</span>
                 </button>
 
-                <button onclick="recordFoul('${teamKey}', '${p.id}')"
-                  class="btn-tactile py-2.5 rounded-xl ${isFouledOut ? 'bg-rose-950/60 border-rose-500/50 text-rose-400' : 'bg-amber-500/15 hover:bg-amber-500/25 border-amber-500/40 text-amber-300'} border font-extrabold text-xs uppercase tracking-wider flex flex-col items-center justify-center leading-tight">
-                  <span>FOUL</span>
-                  <span class="text-[9px] font-mono font-bold opacity-80">${pf}/5</span>
+                <button type="button" oncontextmenu="return false;"
+                  onpointerdown="startHoldAction(event, this, 'FOUL', '${teamKey}', '${p.id}')"
+                  onpointermove="moveHoldAction(event)"
+                  onpointerup="endHoldAction(event)"
+                  onpointerleave="cancelHoldAction()"
+                  onpointercancel="cancelHoldAction()"
+                  class="hold-btn btn-tactile py-2.5 rounded-xl ${isFouledOut ? 'bg-rose-950/60 border-rose-500/50 text-rose-400' : 'bg-amber-500/15 hover:bg-amber-500/25 border-amber-500/40 text-amber-300'} border font-extrabold text-xs uppercase tracking-wider flex flex-col items-center justify-center leading-tight">
+                  <span class="hold-progress bg-amber-500"></span>
+                  <span class="relative z-10">FOUL</span>
+                  <span class="relative z-10 text-[9px] font-mono font-bold opacity-80">${pf}/5</span>
                 </button>
               </div>
             </div>
@@ -2270,16 +2360,16 @@
                   Score: <span class="text-slate-200 font-bold">${ev.runningHome} – ${ev.runningAway}</span>
                 </div>
               </div>
-            </div>
-
-            <button onclick="deleteEventById('${ev.id}')" class="btn-tactile p-2 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 shrink-0" title="Delete play">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
-              </svg>
-            </button>
-          </div>
-        `;
-      }).join('');
+    function getSortedPlayersByPoints(players, playerStatsMap) {
+      return [...players].sort((a, b) => {
+        const ptsA = playerStatsMap[a.id]?.pts || 0;
+        const ptsB = playerStatsMap[b.id]?.pts || 0;
+        if (ptsB !== ptsA) return ptsB - ptsA;
+        const numA = parseInt(a.number, 10);
+        const numB = parseInt(b.number, 10);
+        if (!isNaN(numA) && !isNaN(numB) && numA !== numB) return numA - numB;
+        return String(a.number).localeCompare(String(b.number));
+      });
     }
 
     function renderBoxScore(stats) {
@@ -2319,9 +2409,10 @@
           return;
         }
 
+        const sortedPlayers = getSortedPlayersByPoints(t.players, s.players);
         let totPts = 0, tot2 = 0, tot3 = 0, totFt = 0, totPf = 0;
 
-        const rowsHtml = t.players.map((p) => {
+        const rowsHtml = sortedPlayers.map((p) => {
           const ps = s.players[p.id] || { pts: 0, fg2m: 0, fg3m: 0, ftm: 0, pf: 0 };
           totPts += ps.pts;
           tot2 += ps.fg2m;
@@ -2397,8 +2488,9 @@
       ['home', 'away'].forEach((teamKey) => {
         const t = teamsObj[teamKey];
         const ts = statsObj[teamKey];
+        const sortedPlayers = getSortedPlayersByPoints(t.players, ts.players);
         lines.push(`--- ${t.name} (${ts.totalScore} PTS) ---`);
-        t.players.forEach((p) => {
+        sortedPlayers.forEach((p) => {
           const ps = ts.players[p.id] || { pts: 0, fg2m: 0, fg3m: 0, ftm: 0, pf: 0 };
           const namePart = p.name ? ` ${p.name}` : '';
           lines.push(`#${p.number}${namePart}: ${ps.pts} PTS (${ps.fg2m} 2PT, ${ps.fg3m} 3PT, ${ps.ftm} FT) • ${ps.pf} PF`);
@@ -2438,7 +2530,8 @@
 
       ['home', 'away'].forEach((teamKey) => {
         const t = teamsObj[teamKey];
-        t.players.forEach((p) => {
+        const sortedPlayers = getSortedPlayersByPoints(t.players, statsObj[teamKey].players);
+        sortedPlayers.forEach((p) => {
           const ps = statsObj[teamKey].players[p.id] || { pts: 0, fg2m: 0, fg3m: 0, ftm: 0, pf: 0 };
           rows.push([
             `"${t.name.replace(/"/g, '""')}"`,
@@ -2486,3 +2579,4 @@
   </script>
 </body>
 </html>
+```
