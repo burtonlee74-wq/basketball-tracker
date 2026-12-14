@@ -430,6 +430,17 @@
         </div>
       </div>
 
+      <!-- Game Stats & Highlights (Extensible Card for Game-Level Stats) -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+        <div class="px-3.5 py-2.5 bg-slate-800/60 border-b border-slate-800 flex items-center justify-between">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-300">Game Stats &amp; Highlights</h3>
+          <span class="text-[11px] font-bold text-slate-400">Live Tracking</span>
+        </div>
+        <div id="boxscore-game-stats" class="p-3.5 space-y-2.5">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
       <!-- Home Team Full Box Score -->
       <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
         <div class="px-3.5 py-2.5 bg-slate-800/60 border-b border-slate-800 flex items-center justify-between">
@@ -824,6 +835,9 @@
         </div>
       </div>
 
+      <!-- Saved Game Stats & Highlights -->
+      <div id="sg-game-stats" class="bg-slate-950/80 border border-slate-800 rounded-2xl p-3"></div>
+
       <!-- Saved Home & Away Box Scores -->
       <div id="sg-teams-container" class="space-y-3"></div>
 
@@ -882,174 +896,9 @@
         const isSecure = window.location.protocol === 'https:';
         if ('serviceWorker' in navigator && (isSecure || isLocalhost)) {
           const swCode = `
-            const CACHE_NAME = 'courtside-hs-v2';
+            const CACHE_NAME = 'courtside-hs-v4';
             self.addEventListener('install', (e) => {
-              self.skipWaiting();
-            });
-            self.addEventListener('activate', (e) => {
-              e.waitUntil(self.clients.claim());
-            });
-            self.addEventListener('fetch', (e) => {
-              if (e.request.method !== 'GET') return;
-              e.respondWith(
-                fetch(e.request)
-                  .then((res) => {
-                    const clone = res.clone();
-                    caches.open(CACHE_NAME).then((cache) => cache.put(e.request, clone));
-                    return res;
-                  })
-                  .catch(() => caches.match(e.request))
-              );
-            });
-          `;
-          const swBlob = new Blob([swCode], { type: 'application/javascript' });
-          navigator.serviceWorker.register(URL.createObjectURL(swBlob))
-            .then(() => {
-              const badge = document.getElementById('offline-indicator');
-              if (badge) badge.classList.remove('hidden');
-            })
-            .catch(() => { /* Ignore if sandboxed iframe blocks SW */ });
-        }
-      } catch (err) {
-        console.warn('PWA setup notice:', err);
-      }
-    })();
-
-    /**
-     * 2. APPLICATION STATE & EVENT-SOURCED ENGINE
-     */
-    const STORAGE_KEY = 'courtside_hs_state_v1';
-    const HISTORY_STORAGE_KEY = 'courtside_hs_history_v1';
-    const QUARTERS = ['Q1', 'Q2', 'Q3', 'Q4', 'OT'];
-    const MAX_TIMEOUTS = 5;
-    const ACCENT_COLORS = [
-      { name: 'Royal Blue', hex: '#3b82f6' },
-      { name: 'Crimson Red', hex: '#ef4444' },
-      { name: 'Emerald Green', hex: '#10b981' },
-      { name: 'Amber Gold', hex: '#f59e0b' },
-      { name: 'Purple', hex: '#a855f7' },
-      { name: 'Orange', hex: '#f97316' },
-      { name: 'Cyan', hex: '#06b6d4' },
-      { name: 'Pink', hex: '#ec4899' },
-      { name: 'Lime', hex: '#84cc16' },
-      { name: 'Indigo', hex: '#6366f1' },
-      { name: 'Silver', hex: '#94a3b8' },
-      { name: 'Teal', hex: '#14b8a6' }
-    ];
-
-    function createDefaultState() {
-      return {
-        teams: {
-          home: {
-            name: 'HOME',
-            color: '#3b82f6',
-            players: [
-              { id: 'h-4', number: '4', name: '' },
-              { id: 'h-10', number: '10', name: '' },
-              { id: 'h-12', number: '12', name: '' },
-              { id: 'h-23', number: '23', name: '' },
-              { id: 'h-32', number: '32', name: '' }
-            ]
-          },
-          away: {
-            name: 'AWAY',
-            color: '#ef4444',
-            players: [
-              { id: 'a-3', number: '3', name: '' },
-              { id: 'a-5', number: '5', name: '' },
-              { id: 'a-11', number: '11', name: '' },
-              { id: 'a-21', number: '21', name: '' },
-              { id: 'a-34', number: '34', name: '' }
-            ]
-          }
-        },
-        currentQuarter: 'Q1',
-        events: [],
-        ui: {
-          activeTeam: 'home',
-          splitView: false,
-          activeView: 'court'
-        }
-      };
-    }
-
-    let state = loadState();
-    let savedGames = loadHistory();
-    let activeSavedGameId = null;
-    let editingTeamKey = 'home';
-    let selectedSwatchColor = '#3b82f6';
-    let bulkImportTeamKey = 'home';
-    let toastTimer = null;
-    let editPlayerState = {
-      teamKey: 'home',
-      playerId: null,
-      origPts: 0,
-      origFouls: 0,
-      newPts: 0,
-      newFouls: 0
-    };
-
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return createDefaultState();
-        const parsed = JSON.parse(raw);
-        const def = createDefaultState();
-        return {
-          teams: {
-            home: {
-              name: parsed?.teams?.home?.name || def.teams.home.name,
-              color: parsed?.teams?.home?.color || def.teams.home.color,
-              players: Array.isArray(parsed?.teams?.home?.players) ? parsed.teams.home.players : def.teams.home.players
-            },
-            away: {
-              name: parsed?.teams?.away?.name || def.teams.away.name,
-              color: parsed?.teams?.away?.color || def.teams.away.color,
-              players: Array.isArray(parsed?.teams?.away?.players) ? parsed.teams.away.players : def.teams.away.players
-            }
-          },
-          currentQuarter: QUARTERS.includes(parsed?.currentQuarter) ? parsed.currentQuarter : 'Q1',
-          events: Array.isArray(parsed?.events) ? parsed.events : [],
-          ui: {
-            activeTeam: parsed?.ui?.activeTeam === 'away' ? 'away' : 'home',
-            splitView: Boolean(parsed?.ui?.splitView),
-            activeView: ['court', 'log', 'boxscore', 'history'].includes(parsed?.ui?.activeView) ? parsed.ui.activeView : 'court'
-          }
-        };
-      } catch (err) {
-        console.warn('Could not load saved state, using default:', err);
-        return createDefaultState();
-      }
-    }
-
-    function saveState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (err) {
-        console.warn('Could not save state to localStorage:', err);
-      }
-    }
-
-    function loadHistory() {
-      try {
-        const raw = localStorage.getItem(HISTORY_STORAGE_KEY);
-        if (!raw) return [];
-        const parsed = JSON.parse(raw);
-        return Array.isArray(parsed) ? parsed : [];
-      } catch (err) {
-        console.warn('Could not load game history:', err);
-        return [];
-      }
-    }
-
-    function saveHistory() {
-      try {
-        localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(savedGames));
-      } catch (err) {
-        showToast('Storage full • Delete old games to save new ones', '#f87171');
-      }
-    }
-
+// ... existing code ... -->
     function computeDerivedStats() {
       const makeTeamStats = (teamKey) => {
         const playerMap = {};
@@ -1061,6 +910,8 @@
           quarterScores: { Q1: 0, Q2: 0, Q3: 0, Q4: 0, OT: 0 },
           quarterFouls: { Q1: 0, Q2: 0, Q3: 0, Q4: 0, OT: 0 },
           timeoutsUsed: 0,
+          largestLead: 0,
+          largestLeadDetail: null,
           players: playerMap
         };
       };
@@ -1114,6 +965,27 @@
           }
         } else if (ev.type === 'TIMEOUT') {
           teamBucket.timeoutsUsed = Math.min(MAX_TIMEOUTS, teamBucket.timeoutsUsed + 1);
+        }
+
+        // Update largest lead for each team after every score-affecting event
+        const scoreDiff = stats.home.totalScore - stats.away.totalScore;
+        if (scoreDiff > stats.home.largestLead) {
+          stats.home.largestLead = scoreDiff;
+          stats.home.largestLeadDetail = {
+            lead: scoreDiff,
+            homeScore: stats.home.totalScore,
+            awayScore: stats.away.totalScore,
+            quarter: ev.quarter
+          };
+        }
+        if (-scoreDiff > stats.away.largestLead) {
+          stats.away.largestLead = -scoreDiff;
+          stats.away.largestLeadDetail = {
+            lead: -scoreDiff,
+            homeScore: stats.home.totalScore,
+            awayScore: stats.away.totalScore,
+            quarter: ev.quarter
+          };
         }
 
         annotatedEvents.push({
@@ -1754,6 +1626,8 @@
         `;
       }).join('');
 
+      document.getElementById('sg-game-stats').innerHTML = buildGameStatsHTML(game.teams, game.stats);
+
       document.getElementById('sg-teams-container').innerHTML = ['home', 'away'].map((teamKey) => {
         const t = game.teams[teamKey];
         const s = game.stats[teamKey];
@@ -2384,6 +2258,109 @@
       });
     }
 
+    function getLargestLeadSummary(teamsObj, statsObj) {
+      const h = teamsObj.home;
+      const a = teamsObj.away;
+      const hs = statsObj.home || {};
+      const as = statsObj.away || {};
+      const hLead = Number(hs.largestLead) || 0;
+      const aLead = Number(as.largestLead) || 0;
+
+      if (hLead === 0 && aLead === 0) {
+        return {
+          headline: 'No lead yet (0–0)',
+          subtext: 'Score points to track largest lead',
+          color: '#94a3b8',
+          textLine: 'None (0-0)'
+        };
+      }
+      if (hLead > aLead) {
+        const d = hs.largestLeadDetail;
+        const detailStr = d ? `${d.homeScore}–${d.awayScore}, ${d.quarter}` : '';
+        return {
+          headline: `${escapeHtml(h.name)} +${hLead}`,
+          subtext: d ? `Led ${d.homeScore}–${d.awayScore} in ${escapeHtml(d.quarter)}` : `Biggest margin: +${hLead}`,
+          color: h.color,
+          textLine: `${h.name} +${hLead}${detailStr ? ` (${detailStr})` : ''}`
+        };
+      }
+      if (aLead > hLead) {
+        const d = as.largestLeadDetail;
+        const detailStr = d ? `${d.homeScore}–${d.awayScore}, ${d.quarter}` : '';
+        return {
+          headline: `${escapeHtml(a.name)} +${aLead}`,
+          subtext: d ? `Led ${d.homeScore}–${d.awayScore} in ${escapeHtml(d.quarter)}` : `Biggest margin: +${aLead}`,
+          color: a.color,
+          textLine: `${a.name} +${aLead}${detailStr ? ` (${detailStr})` : ''}`
+        };
+      }
+      return {
+        headline: `Tied Peak (+${hLead} each)`,
+        subtext: `Both teams led by ${hLead}`,
+        color: '#f59e0b',
+        textLine: `Both teams +${hLead}`
+      };
+    }
+
+    function buildGameStatsHTML(teamsObj, statsObj) {
+      const h = teamsObj.home;
+      const a = teamsObj.away;
+      const hs = statsObj.home || {};
+      const as = statsObj.away || {};
+      const hLead = Number(hs.largestLead) || 0;
+      const aLead = Number(as.largestLead) || 0;
+      const overall = getLargestLeadSummary(teamsObj, statsObj);
+
+      const formatTeamLeadDetail = (lead, detail) => {
+        if (!lead) return '<span class="text-slate-500">Never led</span>';
+        if (!detail) return `<span class="text-slate-400">Peak margin</span>`;
+        return `<span class="text-slate-400">${detail.homeScore}–${detail.awayScore} (${escapeHtml(detail.quarter)})</span>`;
+      };
+
+      return `
+        <div class="space-y-2.5">
+          <!-- Primary Game Highlight Tile -->
+          <div class="bg-slate-950/80 border border-slate-800/90 rounded-xl p-3 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-3 h-3 rounded-full shrink-0" style="background-color:${overall.color};"></span>
+              <div class="min-w-0">
+                <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Largest Lead (Game)</div>
+                <div class="text-sm sm:text-base font-black text-white truncate">${overall.headline}</div>
+              </div>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="text-xs font-mono font-bold text-amber-400">${overall.subtext}</div>
+            </div>
+          </div>
+
+          <!-- Per-Team Peak Lead Comparison Grid -->
+          <div class="grid grid-cols-2 gap-2">
+            <div class="bg-slate-950/60 border border-slate-800/70 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full shrink-0" style="background-color:${h.color};"></span>
+                  <span class="text-[10px] font-extrabold uppercase text-slate-400 truncate">${escapeHtml(h.name)} Max</span>
+                </div>
+                <div class="text-[10px] font-mono mt-0.5 truncate">${formatTeamLeadDetail(hLead, hs.largestLeadDetail)}</div>
+              </div>
+              <span class="font-mono font-black text-base ${hLead > 0 ? 'text-white' : 'text-slate-500'} shrink-0">${hLead > 0 ? '+' + hLead : '0'}</span>
+            </div>
+
+            <div class="bg-slate-950/60 border border-slate-800/70 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full shrink-0" style="background-color:${a.color};"></span>
+                  <span class="text-[10px] font-extrabold uppercase text-slate-400 truncate">${escapeHtml(a.name)} Max</span>
+                </div>
+                <div class="text-[10px] font-mono mt-0.5 truncate">${formatTeamLeadDetail(aLead, as.largestLeadDetail)}</div>
+              </div>
+              <span class="font-mono font-black text-base ${aLead > 0 ? 'text-white' : 'text-slate-500'} shrink-0">${aLead > 0 ? '+' + aLead : '0'}</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
     function renderBoxScore(stats) {
       const qTbody = document.getElementById('boxscore-quarter-tbody');
       qTbody.innerHTML = ['home', 'away'].map((teamKey) => {
@@ -2404,6 +2381,11 @@
           </tr>
         `;
       }).join('');
+
+      const gameStatsEl = document.getElementById('boxscore-game-stats');
+      if (gameStatsEl) {
+        gameStatsEl.innerHTML = buildGameStatsHTML(state.teams, stats);
+      }
 
       ['home', 'away'].forEach((teamKey) => {
         const t = state.teams[teamKey];
@@ -2490,9 +2472,11 @@
       const as = statsObj.away;
 
       const lines = [];
+      const leadSummary = getLargestLeadSummary(teamsObj, statsObj);
       lines.push(`🏀 BOX SCORE (${quarterLabel})${dateLabel ? ' • ' + dateLabel : ''}`);
       lines.push(`${h.name}: ${hs.totalScore} | ${a.name}: ${as.totalScore}`);
       lines.push(`QTR: Q1 (${hs.quarterScores.Q1}-${as.quarterScores.Q1}), Q2 (${hs.quarterScores.Q2}-${as.quarterScores.Q2}), Q3 (${hs.quarterScores.Q3}-${as.quarterScores.Q3}), Q4 (${hs.quarterScores.Q4}-${as.quarterScores.Q4})${hs.quarterScores.OT || as.quarterScores.OT ? `, OT (${hs.quarterScores.OT}-${as.quarterScores.OT})` : ''}`);
+      lines.push(`LARGEST LEAD: ${leadSummary.textLine} (${h.name} Max: +${hs.largestLead || 0} | ${a.name} Max: +${as.largestLead || 0})`);
       lines.push('');
 
       ['home', 'away'].forEach((teamKey) => {
