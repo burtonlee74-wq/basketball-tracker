@@ -307,12 +307,20 @@
                 <span class="w-2.5 h-2.5 rounded-full" id="panel-home-dot" style="background-color: #3b82f6;"></span>
                 <h2 id="panel-home-title" class="text-xs font-extrabold uppercase tracking-wider text-slate-300">HOME ROSTER</h2>
               </div>
-              <button onclick="openBulkImport('home')" class="btn-tactile text-xs font-bold text-sky-400 hover:text-sky-300 bg-sky-500/10 border border-sky-500/20 px-2.5 py-1 rounded-lg flex items-center gap-1">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                </svg>
-                Bulk Import
-              </button>
+              <div class="flex items-center gap-1.5">
+                <button onclick="openTeamPresets('home')" class="btn-tactile text-xs font-bold text-amber-300 hover:text-amber-200 bg-amber-500/15 border border-amber-500/35 px-2.5 py-1 rounded-lg flex items-center gap-1">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+                  </svg>
+                  Load Team
+                </button>
+                <button onclick="openBulkImport('home')" class="btn-tactile text-xs font-bold text-sky-400 hover:text-sky-300 bg-sky-500/10 border border-sky-500/20 px-2.5 py-1 rounded-lg flex items-center gap-1">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                  </svg>
+                  Bulk Import
+                </button>
+              </div>
             </div>
             <form onsubmit="handleQuickAdd(event, 'home')" class="flex gap-1.5">
               <input id="quick-num-home" type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="2" placeholder="#" aria-label="Home Jersey Number"
@@ -338,12 +346,20 @@
                 <span class="w-2.5 h-2.5 rounded-full" id="panel-away-dot" style="background-color: #ef4444;"></span>
                 <h2 id="panel-away-title" class="text-xs font-extrabold uppercase tracking-wider text-slate-300">AWAY ROSTER</h2>
               </div>
-              <button onclick="openBulkImport('away')" class="btn-tactile text-xs font-bold text-sky-400 hover:text-sky-300 bg-sky-500/10 border border-sky-500/20 px-2.5 py-1 rounded-lg flex items-center gap-1">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                </svg>
-                Bulk Import
-              </button>
+              <div class="flex items-center gap-1.5">
+                <button onclick="openTeamPresets('away')" class="btn-tactile text-xs font-bold text-amber-300 hover:text-amber-200 bg-amber-500/15 border border-amber-500/35 px-2.5 py-1 rounded-lg flex items-center gap-1">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+                  </svg>
+                  Load Team
+                </button>
+                <button onclick="openBulkImport('away')" class="btn-tactile text-xs font-bold text-sky-400 hover:text-sky-300 bg-sky-500/10 border border-sky-500/20 px-2.5 py-1 rounded-lg flex items-center gap-1">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                  </svg>
+                  Bulk Import
+                </button>
+              </div>
             </div>
             <form onsubmit="handleQuickAdd(event, 'away')" class="flex gap-1.5">
               <input id="quick-num-away" type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="2" placeholder="#" aria-label="Away Jersey Number"
@@ -581,6 +597,11 @@
             <!-- Swatches injected by JS -->
           </div>
         </div>
+
+        <button type="button" onclick="openPresetsFromTeamSettings()" class="btn-tactile w-full py-2.5 px-3 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-300 font-bold text-xs flex items-center justify-between">
+          <span>Load Upstate SC Boys Varsity Roster</span>
+          <span>→</span>
+        </button>
       </div>
 
       <div class="flex gap-2 pt-2">
@@ -636,8 +657,13 @@
           <span>→</span>
         </button>
 
+        <button onclick="openPresetsFromResetModal()" class="btn-tactile w-full py-3 px-4 rounded-xl bg-sky-500/15 border border-sky-500/40 text-sky-300 font-extrabold text-sm text-left flex items-center justify-between">
+          <span>Pick Upstate SC Teams</span>
+          <span>→</span>
+        </button>
+
         <button onclick="resetGame(false)" class="btn-tactile w-full py-3 px-4 rounded-xl bg-rose-600/20 border border-rose-500/40 text-rose-300 font-extrabold text-sm text-left flex items-center justify-between">
-          <span>Clear Everything (Fresh Start)</span>
+          <span>Reset to Default Matchup</span>
           <span>✕</span>
         </button>
 
@@ -858,6 +884,51 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL 7: UPSTATE SC TEAM PRESETS (MAXPREPS 2026-27) ==================== -->
+  <div id="team-presets-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div id="team-presets-dialog" class="bg-slate-900 border border-slate-700 rounded-3xl w-full max-w-lg p-4 sm:p-5 space-y-3.5 shadow-2xl max-h-[88vh] flex flex-col">
+      <div class="flex items-start justify-between gap-2 shrink-0">
+        <div>
+          <h3 class="text-base sm:text-lg font-extrabold text-white">Upstate SC Teams</h3>
+          <p class="text-[11px] font-semibold text-slate-400">2026–27 Boys Varsity Rosters • MaxPreps</p>
+        </div>
+        <button onclick="closeModal('team-presets-modal')" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800">✕</button>
+      </div>
+
+      <!-- Target Side Switcher (Home vs Away) -->
+      <div class="grid grid-cols-2 gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800 shrink-0">
+        <button id="preset-tab-home" type="button" onclick="setPresetTargetTeam('home')" class="btn-tactile py-2 px-3 rounded-lg text-xs font-extrabold transition-colors">
+          Home: <span id="preset-tab-home-name">HOME</span>
+        </button>
+        <button id="preset-tab-away" type="button" onclick="setPresetTargetTeam('away')" class="btn-tactile py-2 px-3 rounded-lg text-xs font-extrabold transition-colors">
+          Away: <span id="preset-tab-away-name">AWAY</span>
+        </button>
+      </div>
+
+      <!-- Search Input -->
+      <div class="shrink-0">
+        <input id="preset-search-input" type="text" oninput="renderTeamPresets()" placeholder="Filter school, mascot, or city..."
+          class="w-full bg-slate-950 border border-slate-700 focus:border-amber-400 rounded-xl px-3.5 py-2 text-sm text-white placeholder-slate-500 outline-none" />
+      </div>
+
+      <!-- Inline Confirmation if Replacing a Team with Logged Plays -->
+      <div id="preset-replace-confirm" class="hidden bg-amber-950/60 border border-amber-500/50 rounded-2xl p-3 space-y-2 shrink-0">
+        <p id="preset-replace-msg" class="text-xs font-bold text-amber-200 leading-snug"></p>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="cancelPresetReplace()" class="btn-tactile py-2 rounded-xl bg-slate-800 text-slate-300 font-bold text-xs">Cancel</button>
+          <button type="button" onclick="confirmPresetReplace()" class="btn-tactile py-2 rounded-xl bg-amber-500 text-slate-950 font-extrabold text-xs">Replace &amp; Load</button>
+        </div>
+      </div>
+
+      <!-- Teams List -->
+      <div id="team-presets-list" class="overflow-y-auto space-y-2 pr-0.5 flex-1 min-h-0"></div>
+
+      <button type="button" onclick="closeModal('team-presets-modal')" class="btn-tactile w-full py-2.5 rounded-xl bg-slate-800 text-slate-300 font-bold text-sm shrink-0">
+        Close
+      </button>
+    </div>
+  </div>
+
   <!-- ==================== JAVASCRIPT: EVENT-SOURCED ENGINE & PWA SETUP ==================== -->
   <script>
     /**
@@ -896,7 +967,7 @@
         const isSecure = window.location.protocol === 'https:';
         if ('serviceWorker' in navigator && (isSecure || isLocalhost)) {
           const swCode = `
-            const CACHE_NAME = 'courtside-hs-v5';
+            const CACHE_NAME = 'courtside-hs-v7';
             self.addEventListener('install', (e) => {
               self.skipWaiting();
             });
@@ -951,30 +1022,329 @@
       { name: 'Teal', hex: '#14b8a6' }
     ];
 
+    // Upstate SC Boys Varsity Basketball rosters (MaxPreps 2026-27)
+    const TEAM_PRESETS = [
+      {
+        id: 'blue-ridge',
+        abbr: 'BR',
+        name: 'BLUE RIDGE',
+        displayName: 'Blue Ridge',
+        mascot: 'Tigers',
+        city: 'Greer, SC',
+        color: '#ef4444',
+        players: [
+          { number: '1', name: "Trey Blankinship" },
+          { number: '10', name: "Braylon Edwards" },
+          { number: '11', name: "Ryan Boyd" },
+          { number: '12', name: "Alton Every III" },
+          { number: '14', name: "Braxton Lindley" },
+          { number: '15', name: "Jacob Blanton" },
+          { number: '20', name: "Logan Babb" },
+          { number: '22', name: "Gabe Stevens" },
+          { number: '23', name: "James Lauer" },
+          { number: '24', name: "Chase Hoover" },
+          { number: '25', name: "Israel Norby" },
+          { number: '30', name: "Nate Hayden" }
+        ]
+      },
+      {
+        id: 'dorman',
+        abbr: 'DM',
+        name: 'DORMAN',
+        displayName: 'Dorman',
+        mascot: 'Cavaliers',
+        city: 'Roebuck, SC',
+        color: '#3b82f6',
+        players: [
+          { number: '2', name: "Jaden Johnson" },
+          { number: '3', name: "Gabe Daniels" },
+          { number: '4', name: "Aaden Bruton-Smith" },
+          { number: '5', name: "Caleb Collins" },
+          { number: '10', name: "Traelen Dawkins" },
+          { number: '11', name: "Andrew Scales" },
+          { number: '13', name: "Jackson Hill" },
+          { number: '14', name: "Jeremy Richardson" },
+          { number: '15', name: "Lucas Henry" },
+          { number: '20', name: "Aidden Dover" },
+          { number: '21', name: "Asher Melton" },
+          { number: '22', name: "Brishawn Young" },
+          { number: '23', name: "Rajay Gibson" },
+          { number: '24', name: "Abraham Igollo-Ogele" },
+          { number: '33', name: "Jordan Lewis" }
+        ]
+      },
+      {
+        id: 'eastside',
+        abbr: 'ES',
+        name: 'EASTSIDE',
+        displayName: 'Eastside',
+        mascot: 'Eagles',
+        city: 'Taylors, SC',
+        color: '#3b82f6',
+        players: [
+          { number: '0', name: "Nash Rouse" },
+          { number: '2', name: "Wyatt Dugger" },
+          { number: '3', name: "Micah Vernon" },
+          { number: '4', name: "Caiden Butler" },
+          { number: '5', name: "Kellan Mills" },
+          { number: '10', name: "Nolen Oglesby" },
+          { number: '11', name: "Brandon Ray" },
+          { number: '12', name: "William Gillespie" },
+          { number: '13', name: "Ben Elbell" },
+          { number: '15', name: "Donovan Brown" },
+          { number: '20', name: "Eli Whitson" },
+          { number: '23', name: "Leland Forrester" },
+          { number: '32', name: "Caiden Jordan" }
+        ]
+      },
+      {
+        id: 'greenville',
+        abbr: 'GV',
+        name: 'GREENVILLE',
+        displayName: 'Greenville',
+        mascot: 'Red Raiders',
+        city: 'Greenville, SC',
+        color: '#ef4444',
+        players: [
+          { number: '1', name: "Kam Jones" },
+          { number: '2', name: "Kiishawn Farrow" },
+          { number: '3', name: "Will Scott" },
+          { number: '4', name: "Caiden Williams" },
+          { number: '5', name: "Max Hayden" },
+          { number: '10', name: "Tucker Scholl" },
+          { number: '11', name: "Anders Ching" },
+          { number: '12', name: "Jack Harrison" },
+          { number: '14', name: "Dante Kirksey" },
+          { number: '15', name: "Justice Hyde" },
+          { number: '21', name: "Rollins Stalvey" },
+          { number: '23', name: "Graham Green" },
+          { number: '24', name: "Finn Potisek" },
+          { number: '25', name: "Charlie Rowan" },
+          { number: '32', name: "LJ Dendy" },
+          { number: '34', name: "Caelan Belshe" }
+        ]
+      },
+      {
+        id: 'greer',
+        abbr: 'GR',
+        name: 'GREER',
+        displayName: 'Greer',
+        mascot: 'Yellow Jackets',
+        city: 'Greer, SC',
+        color: '#f59e0b',
+        players: [
+          { number: '0', name: "Christian Stroble" },
+          { number: '1', name: "Nazia Turner" },
+          { number: '2', name: "Zahier Rox" },
+          { number: '3', name: "Ricky Hood III" },
+          { number: '4', name: "Zaddarrian Bowers" },
+          { number: '5', name: "Tredarius Johnson" },
+          { number: '10', name: "Jaylen Grayson" },
+          { number: '12', name: "Browan Smith" },
+          { number: '13', name: "Jaylen Austin" },
+          { number: '14', name: "Cooper Trauger" },
+          { number: '15', name: "Carmelo Casey-Davis" },
+          { number: '21', name: "Cole Gilbert" },
+          { number: '23', name: "Isaiah Atkins" },
+          { number: '24', name: "Alex Concepcion" }
+        ]
+      },
+      {
+        id: 'byrnes',
+        abbr: 'BY',
+        name: 'BYRNES',
+        displayName: 'James F. Byrnes',
+        mascot: 'Rebels',
+        city: 'Duncan, SC',
+        color: '#6366f1',
+        players: [
+          { number: '0', name: "Fabian McClintock" },
+          { number: '1', name: "Colt Fowler" },
+          { number: '2', name: "Walker Greene" },
+          { number: '3', name: "Noel Santoni" },
+          { number: '4', name: "Darius Stover" },
+          { number: '5', name: "Josh Dixon" },
+          { number: '10', name: "Kam Hack" },
+          { number: '11', name: "Kellen Leverett" },
+          { number: '12', name: "J'Sean Sanders" },
+          { number: '15', name: "Ellis Nesbitt" },
+          { number: '20', name: "Kayddin McDowell" },
+          { number: '21', name: "Javen Gray" },
+          { number: '23', name: "Gabe Hinton" },
+          { number: '24', name: "Matt Keitt" },
+          { number: '25', name: "" },
+          { number: '32', name: "Jack Bailey" }
+        ]
+      },
+      {
+        id: 'mauldin',
+        abbr: 'ML',
+        name: 'MAULDIN',
+        displayName: 'Mauldin',
+        mascot: 'Mavericks',
+        city: 'Mauldin, SC',
+        color: '#f97316',
+        players: [
+          { number: '2', name: "Jay Hightower" },
+          { number: '3', name: "Cullen Wingate" },
+          { number: '4', name: "Jordan Jackson" },
+          { number: '5', name: "Brooks Ledford" },
+          { number: '11', name: "Rod Bunche" },
+          { number: '12', name: "My'Khail Cannon" },
+          { number: '15', name: "Sean Garrett" },
+          { number: '22', name: "Braylon Duck" },
+          { number: '23', name: "Jeffery Joseph" },
+          { number: '24', name: "EJ Henderson" },
+          { number: '32', name: "Tee Armand" },
+          { number: '33', name: "Daniel Price" },
+          { number: '34', name: "Johnny Hodges" },
+          { number: '42', name: "Eli Frist" }
+        ]
+      },
+      {
+        id: 'riverside',
+        abbr: 'RS',
+        name: 'RIVERSIDE',
+        displayName: 'Riverside',
+        mascot: 'Warriors',
+        city: 'Greer, SC',
+        color: '#3b82f6',
+        players: [
+          { number: '3', name: "Brayden Glunt" },
+          { number: '4', name: "Carter Thomson" },
+          { number: '10', name: "William Street" },
+          { number: '11', name: "Josh Sultan" },
+          { number: '13', name: "Huck Flinn" },
+          { number: '14', name: "Jeremiah Lassiter" },
+          { number: '15', name: "Jake Bennett" },
+          { number: '21', name: "Terry Bache" },
+          { number: '31', name: "Henry Tysinger" },
+          { number: '32', name: "Jayden Lassiter" },
+          { number: '33', name: "Mory Diane" },
+          { number: '34', name: "Colin Wall" },
+          { number: '35', name: "Holden Koss" },
+          { number: '55', name: "Ethan Rains" }
+        ]
+      },
+      {
+        id: 'travelers-rest',
+        abbr: 'TR',
+        name: 'TRAVELERS REST',
+        displayName: 'Travelers Rest',
+        mascot: 'Devildogs',
+        city: 'Travelers Rest, SC',
+        color: '#f59e0b',
+        players: [
+          { number: '0', name: "Ty Poole" },
+          { number: '1', name: "Jackson Beavers" },
+          { number: '2', name: "Dayne Darnell" },
+          { number: '3', name: "Austin Headley" },
+          { number: '4', name: "Hayes Huskey" },
+          { number: '10', name: "Weston Robinson" },
+          { number: '11', name: "Jacobi Brown" },
+          { number: '12', name: "Izzy McKnight" },
+          { number: '20', name: "Cooper Blake" },
+          { number: '21', name: "Andrew Gabriel" },
+          { number: '22', name: "Lucas Manter" },
+          { number: '23', name: "Kamden Jones" },
+          { number: '24', name: "TJ Barrier" }
+        ]
+      },
+      {
+        id: 'wade-hampton',
+        abbr: 'WH',
+        name: 'WADE HAMPTON',
+        displayName: 'Wade Hampton',
+        mascot: 'Generals',
+        city: 'Greenville, SC',
+        color: '#ef4444',
+        players: [
+          { number: '0', name: "Jourdan Hopkins" },
+          { number: '1', name: "Corey Foster" },
+          { number: '2', name: "Alloric Lane" },
+          { number: '3', name: "Chandler Harvey" },
+          { number: '5', name: "Jerimyah Hopkins" },
+          { number: '10', name: "Uriah Ellerbe" },
+          { number: '11', name: "JD Hayes" },
+          { number: '12', name: "Mason Lindesy" },
+          { number: '13', name: "Nicholas Gregar" },
+          { number: '15', name: "Patrick Clinkscales" },
+          { number: '20', name: "Kamari Irby" },
+          { number: '21', name: "D'kyas Hunter" },
+          { number: '25', name: "Luca Paul" },
+          { number: '30', name: "Grant Harbin" },
+          { number: '32', name: "Bry'Shun Sanders" }
+        ]
+      },
+      {
+        id: 'westside',
+        abbr: 'WS',
+        name: 'WESTSIDE',
+        displayName: 'Westside',
+        mascot: 'Rams',
+        city: 'Anderson, SC',
+        color: '#be123c',
+        players: [
+          { number: '1', name: "Elijah Lipsey" },
+          { number: '2', name: "Braxton Rhone" },
+          { number: '3', name: "Dee Davis" },
+          { number: '4', name: "Kayden Williams" },
+          { number: '5', name: "Easton Powell" },
+          { number: '10', name: "Carter Cox" },
+          { number: '11', name: "Donzel Edwards" },
+          { number: '12', name: "Jae White" },
+          { number: '13', name: "Malachi Bowie" },
+          { number: '22', name: "Karter Hartwell" },
+          { number: '23', name: "Jayden Heggins" }
+        ]
+      },
+      {
+        id: 'wren',
+        abbr: 'WR',
+        name: 'WREN',
+        displayName: 'Wren',
+        mascot: 'Hurricanes',
+        city: 'Piedmont, SC',
+        color: '#06b6d4',
+        players: [
+          { number: '0', name: "Jack Hughes" },
+          { number: '1', name: "Drey Jackson" },
+          { number: '3', name: "Kam Rice" },
+          { number: '4', name: "Caiden Hill" },
+          { number: '10', name: "Ethan Pedrick" },
+          { number: '11', name: "Harrison Hiles" },
+          { number: '12', name: "Beau Brannon" },
+          { number: '14', name: "Jacob Owings" },
+          { number: '15', name: "John Smart" },
+          { number: '20', name: "Matthew Casey" },
+          { number: '22', name: "Luke Garrison" },
+          { number: '23', name: "Cullen Holcombe" }
+        ]
+      }
+    ];
+
+    function buildPlayersFromPreset(teamKey, preset) {
+      return preset.players.map((p) => ({
+        id: `${teamKey[0]}-${preset.id}-${p.number}`,
+        number: String(p.number),
+        name: p.name || ''
+      }));
+    }
+
     function createDefaultState() {
+      const defaultHome = TEAM_PRESETS[0]; // Blue Ridge
+      const defaultAway = TEAM_PRESETS[1]; // Dorman
       return {
         teams: {
           home: {
-            name: 'HOME',
-            color: '#3b82f6',
-            players: [
-              { id: 'h-4', number: '4', name: '' },
-              { id: 'h-10', number: '10', name: '' },
-              { id: 'h-12', number: '12', name: '' },
-              { id: 'h-23', number: '23', name: '' },
-              { id: 'h-32', number: '32', name: '' }
-            ]
+            name: defaultHome.name,
+            color: defaultHome.color,
+            players: buildPlayersFromPreset('home', defaultHome)
           },
           away: {
-            name: 'AWAY',
-            color: '#ef4444',
-            players: [
-              { id: 'a-3', number: '3', name: '' },
-              { id: 'a-5', number: '5', name: '' },
-              { id: 'a-11', number: '11', name: '' },
-              { id: 'a-21', number: '21', name: '' },
-              { id: 'a-34', number: '34', name: '' }
-            ]
+            name: defaultAway.name,
+            color: defaultAway.color,
+            players: buildPlayersFromPreset('away', defaultAway)
           }
         },
         currentQuarter: 'Q1',
@@ -993,6 +1363,8 @@
     let editingTeamKey = 'home';
     let selectedSwatchColor = '#3b82f6';
     let bulkImportTeamKey = 'home';
+    let presetTargetTeam = 'home';
+    let pendingPresetId = null;
     let toastTimer = null;
     let editPlayerState = {
       teamKey: 'home',
@@ -1714,7 +2086,145 @@
       renderAll();
       closeModal('reset-modal');
       const savedNote = shouldSave && savedGames.length > 0 ? ' (Previous game saved)' : '';
-      showToast((keepRosters ? 'Stats cleared • Rosters kept' : 'Fresh game started') + savedNote, '#f59e0b');
+      showToast((keepRosters ? 'Stats cleared • Rosters kept' : 'Reset to default teams') + savedNote, '#f59e0b');
+    }
+
+    /**
+     * 5C. UPSTATE SC TEAM PRESET PICKER (MAXPREPS 2026-27)
+     */
+    function openTeamPresets(teamKey) {
+      presetTargetTeam = teamKey === 'away' ? 'away' : 'home';
+      pendingPresetId = null;
+      document.getElementById('preset-replace-confirm').classList.add('hidden');
+      const searchInput = document.getElementById('preset-search-input');
+      if (searchInput) searchInput.value = '';
+      renderTeamPresets();
+      openModal('team-presets-modal');
+    }
+
+    function openPresetsFromTeamSettings() {
+      closeModal('team-settings-modal');
+      openTeamPresets(editingTeamKey);
+    }
+
+    function openPresetsFromResetModal() {
+      closeModal('reset-modal');
+      openTeamPresets('home');
+    }
+
+    function setPresetTargetTeam(teamKey) {
+      presetTargetTeam = teamKey === 'away' ? 'away' : 'home';
+      pendingPresetId = null;
+      document.getElementById('preset-replace-confirm').classList.add('hidden');
+      renderTeamPresets();
+    }
+
+    function renderTeamPresets() {
+      const homeTab = document.getElementById('preset-tab-home');
+      const awayTab = document.getElementById('preset-tab-away');
+      document.getElementById('preset-tab-home-name').textContent = state.teams.home.name;
+      document.getElementById('preset-tab-away-name').textContent = state.teams.away.name;
+
+      if (presetTargetTeam === 'home') {
+        homeTab.className = 'btn-tactile py-2 px-3 rounded-lg text-xs font-black transition-colors bg-amber-500 text-slate-950 shadow truncate';
+        awayTab.className = 'btn-tactile py-2 px-3 rounded-lg text-xs font-bold transition-colors text-slate-400 hover:text-white truncate';
+      } else {
+        awayTab.className = 'btn-tactile py-2 px-3 rounded-lg text-xs font-black transition-colors bg-amber-500 text-slate-950 shadow truncate';
+        homeTab.className = 'btn-tactile py-2 px-3 rounded-lg text-xs font-bold transition-colors text-slate-400 hover:text-white truncate';
+      }
+
+      const query = (document.getElementById('preset-search-input')?.value || '').trim().toLowerCase();
+      const filtered = TEAM_PRESETS.filter((p) => {
+        if (!query) return true;
+        return `${p.displayName} ${p.name} ${p.mascot} ${p.city}`.toLowerCase().includes(query);
+      });
+
+      const listEl = document.getElementById('team-presets-list');
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="text-center py-6 text-xs text-slate-500 font-semibold">No matching teams found</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map((p) => {
+        const isCurrentHome = state.teams.home.name.toUpperCase() === p.name.toUpperCase();
+        const isCurrentAway = state.teams.away.name.toUpperCase() === p.name.toUpperCase();
+        const isActiveTarget = (presetTargetTeam === 'home' && isCurrentHome) || (presetTargetTeam === 'away' && isCurrentAway);
+
+        let badgeHtml = '';
+        if (isCurrentHome) {
+          badgeHtml += `<span class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-[10px] font-black text-white uppercase">HOME</span>`;
+        }
+        if (isCurrentAway) {
+          badgeHtml += `<span class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-[10px] font-black text-white uppercase">AWAY</span>`;
+        }
+
+        return `
+          <button type="button" onclick="selectTeamPreset('${p.id}')"
+            class="btn-tactile w-full text-left flex items-center justify-between gap-3 p-2.5 rounded-2xl border transition-colors ${isActiveTarget ? 'bg-slate-800/95 border-amber-500/60' : 'bg-slate-950/80 hover:bg-slate-800/80 border-slate-800'}">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-10 h-10 rounded-xl flex items-center justify-center font-mono font-black text-sm text-white shrink-0 border border-white/10"
+                style="background-color:${hexToRgba(p.color, 0.25)}; border-left: 3px solid ${p.color};">
+                ${escapeHtml(p.abbr)}
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="font-extrabold text-sm text-white truncate">${escapeHtml(p.displayName)}</span>
+                  ${badgeHtml}
+                </div>
+                <div class="text-[11px] text-slate-400 truncate">${escapeHtml(p.mascot)} • ${escapeHtml(p.city)} • ${p.players.length} players</div>
+              </div>
+            </div>
+            <span class="text-xs font-extrabold text-amber-400 shrink-0 pr-1">${isActiveTarget ? 'Reload' : 'Load →'}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectTeamPreset(presetId) {
+      const preset = TEAM_PRESETS.find((p) => p.id === presetId);
+      if (!preset) return;
+
+      const teamEventsCount = state.events.filter((ev) => ev.team === presetTargetTeam).length;
+      if (teamEventsCount > 0) {
+        pendingPresetId = presetId;
+        const oldName = state.teams[presetTargetTeam].name;
+        document.getElementById('preset-replace-msg').textContent =
+          `Replace ${oldName} (${presetTargetTeam.toUpperCase()}) with ${preset.displayName}? This will clear ${teamEventsCount} logged ${teamEventsCount === 1 ? 'play' : 'plays'} for ${oldName}.`;
+        document.getElementById('preset-replace-confirm').classList.remove('hidden');
+        return;
+      }
+
+      applyTeamPreset(presetTargetTeam, preset);
+    }
+
+    function cancelPresetReplace() {
+      pendingPresetId = null;
+      document.getElementById('preset-replace-confirm').classList.add('hidden');
+    }
+
+    function confirmPresetReplace() {
+      const preset = TEAM_PRESETS.find((p) => p.id === pendingPresetId);
+      if (!preset) return;
+      applyTeamPreset(presetTargetTeam, preset);
+    }
+
+    function applyTeamPreset(teamKey, preset) {
+      state.events = state.events.filter((ev) => ev.team !== teamKey);
+      state.teams[teamKey] = {
+        name: preset.name,
+        color: preset.color,
+        players: buildPlayersFromPreset(teamKey, preset)
+      };
+      if (!state.ui.splitView) {
+        state.ui.activeTeam = teamKey;
+      }
+      pendingPresetId = null;
+      document.getElementById('preset-replace-confirm').classList.add('hidden');
+
+      saveState();
+      renderAll();
+      closeModal('team-presets-modal');
+      showToast(`Loaded ${preset.displayName} (${preset.players.length} players)`, preset.color);
     }
 
     /**
